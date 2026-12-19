@@ -117,6 +117,30 @@ function createRealBackend(sdk, config) {
     return out;
   }
 
+  function fromFirestoreOverride(id, data) {
+    const raw = data && typeof data === 'object' ? data : {};
+    return {
+      id,
+      kind: typeof raw.kind === 'string' ? raw.kind : '',
+      comic: raw.comic && typeof raw.comic === 'object' ? raw.comic : null,
+      updated_at: toIsoDate(raw.updated_at),
+      updated_by: typeof raw.updated_by === 'string' ? raw.updated_by : '',
+      updated_by_name: typeof raw.updated_by_name === 'string' ? raw.updated_by_name : ''
+    };
+  }
+
+  function toFirestoreOverride(doc) {
+    const safe = doc && typeof doc === 'object' ? doc : {};
+    return {
+      id: safe.id,
+      kind: safe.kind,
+      comic: safe.comic ? JSON.parse(JSON.stringify(safe.comic)) : null,
+      updated_at: timestamp(safe.updated_at) || fsMod.Timestamp.now(),
+      updated_by: safe.updated_by,
+      updated_by_name: safe.updated_by_name
+    };
+  }
+
   return {
     async init() {
       return true;
@@ -219,6 +243,56 @@ function createRealBackend(sdk, config) {
         const batch = fsMod.writeBatch(db);
         for (const comicId of ids.slice(i, i + chunkSize)) {
           batch.delete(fsMod.doc(db, 'users', uid, 'personal', comicId));
+        }
+        // eslint-disable-next-line no-await-in-loop
+        await batch.commit();
+      }
+    },
+
+    /* --- Administration partagée : surcharges du catalogue ---------------- */
+
+    subscribeCatalogOverrides({ onData, onError } = {}) {
+      const colRef = fsMod.collection(db, 'catalog_overrides');
+      return fsMod.onSnapshot(
+        colRef,
+        { includeMetadataChanges: true },
+        (snapshot) => {
+          const docs = {};
+          snapshot.forEach((docSnap) => {
+            docs[docSnap.id] = fromFirestoreOverride(docSnap.id, docSnap.data());
+          });
+          if (typeof onData === 'function') {
+            onData({
+              docs,
+              fromCache: Boolean(snapshot.metadata?.fromCache),
+              hasPendingWrites: Boolean(snapshot.metadata?.hasPendingWrites)
+            });
+          }
+        },
+        (error) => {
+          if (typeof onError === 'function') onError(error);
+        }
+      );
+    },
+
+    async setCatalogOverride(comicId, doc) {
+      const ref = fsMod.doc(db, 'catalog_overrides', comicId);
+      await fsMod.setDoc(ref, toFirestoreOverride(doc));
+    },
+
+    async deleteCatalogOverride(comicId) {
+      const ref = fsMod.doc(db, 'catalog_overrides', comicId);
+      await fsMod.deleteDoc(ref);
+    },
+
+    async deleteCatalogOverrides(comicIds = []) {
+      const ids = [...new Set((comicIds || []).filter(Boolean))];
+      if (!ids.length) return;
+      const chunkSize = 450;
+      for (let i = 0; i < ids.length; i += chunkSize) {
+        const batch = fsMod.writeBatch(db);
+        for (const comicId of ids.slice(i, i + chunkSize)) {
+          batch.delete(fsMod.doc(db, 'catalog_overrides', comicId));
         }
         // eslint-disable-next-line no-await-in-loop
         await batch.commit();
