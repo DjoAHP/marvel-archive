@@ -79,6 +79,7 @@ const PRECACHE_URLS = [
   './assets/js/services/toast.service.js',
   './assets/js/utils/dom.js',
   './assets/js/utils/format.js',
+  './assets/js/components/admin-form.js',
   './assets/js/components/comic-card.js',
   './assets/js/components/layout.js',
   './assets/js/components/profile-modal.js',
