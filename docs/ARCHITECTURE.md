@@ -288,3 +288,4 @@ Le routeur découpe aussi d'éventuels paramètres de requête (`?clé=valeur`).
 - **Phase 4** : brancher `admin.repository` sur `catalog_overrides` (lecture publique, écriture admin via custom claim), réintroduire l'entrée de navigation Administration pour les admins en mode Firebase, journal d'audit optionnel, stockage des couvertures.
 - **Phase 2** : vérification éditoriale du catalogue.
 - **Phase 5** : tests des règles sur émulateur, E2E avec compte réel, monitoring.
+- **Déploiement déjà en place** : GitHub (`main`) → Netlify (`marvel-archive-app.netlify.app`), validé par push réel (webhook 204, déploiement `ready` en ~5 s). Reste à ajouter le domaine Netlify aux *Authorized domains* Firebase pour y tester Google.

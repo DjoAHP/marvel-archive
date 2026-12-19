@@ -6,6 +6,7 @@
 > - Le code reste couvert par les tests automatisés : **11 tests unitaires Node**, **14 suites E2E Phase 1** (mode démo forcé par interception) et **17 suites E2E Phase 3** avec un **backend Firebase simulé** (`tests/mock_firebase_backend.js`) — aucun réseau Firebase dans les tests automatisés.
 > - **Limite restante** : les règles `firestore.rules` n'ont **pas été testées sur l'émulateur Firestore** (Java et Firebase CLI ne sont pas installés dans l'environnement de développement actuel) et il n'existe pas de suite E2E automatisée contre le projet réel.
 > - Pour revenir au mode démonstration locale : passer `FIREBASE_CONFIG.enabled` à `false` dans `assets/js/config/firebase.config.js`.
+> - **Site en ligne** : <https://marvel-archive-app.netlify.app>, déployé automatiquement par Netlify à chaque push sur `main` du dépôt <https://github.com/DjoAHP/marvel-archive>. **À faire** : ajouter `marvel-archive-app.netlify.app` dans *Authentication → Settings → Authorized domains* pour autoriser la connexion Google sur ce domaine (la validation réelle a été faite sur `localhost`).
 >
 > Ce guide décrit la procédure complète pour configurer un projet Firebase, déployer les règles et refaire la validation réelle.
 
@@ -254,4 +255,4 @@ Ces tests automatisés valident le **comportement applicatif** contre un modèle
 - [ ] Tests E2E avec un compte Firebase de test réel.
 - [ ] Monitoring (budget Firestore, quotas, erreurs).
 - [ ] Ajouter `marvel-archive-app.netlify.app` dans **Firebase Authentication → Settings → Authorized domains**, puis vérifier la connexion Google sur le site déployé.
-- [ ] Vérification HTTPS/PWA sur le domaine déployé (`https://marvel-archive-app.netlify.app`).
+- [x] Vérification HTTPS/PWA sur le domaine déployé (`https://marvel-archive-app.netlify.app`, 19/12/2026 : SW actif, routes principales, rechargement hors-ligne après un premier chargement en ligne).

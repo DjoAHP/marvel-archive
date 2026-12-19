@@ -87,6 +87,14 @@ Ouvrir ensuite : <http://127.0.0.1:4173/>
 
 Suivre **pas à pas** [`docs/FIREBASE-SETUP.md`](docs/FIREBASE-SETUP.md) : création du projet, activation de Google, Firestore, configuration Web, domaine autorisé, règles, custom claim admin (Phase 4), checklist de validation réelle. Le projet actuel est déjà configuré et validé ; remettre `enabled: false` dans `firebase.config.js` restaure le mode démonstration locale.
 
+### Déploiement continu GitHub → Netlify (déjà configuré)
+
+- **Dépôt GitHub** : [`DjoAHP/marvel-archive`](https://github.com/DjoAHP/marvel-archive), branche de production `main`.
+- **Site Netlify** : [`marvel-archive-app`](https://marvel-archive-app.netlify.app) — relié au dépôt par une **clé de déploiement en lecture seule** et un **webhook GitHub** (`push`, `pull_request`, `delete`) vers le hook de build Netlify. Aucune installation GitHub App nécessaire.
+- **Build** : `netlify.toml` définit `publish = "."` et `command = ""` (site statique pur, aucun build). Le routage par hash (`#/...`) évite toute règle de réécriture.
+- **Workflow** : `git add`, `git commit`, `git push origin main` → Netlify reconstruit et publie automatiquement (constaté : ~5 s). Suivi local possible via `netlify status` ou `netlify api listSiteDeploys`.
+- **Après avoir ajouté `marvel-archive-app.netlify.app` dans Firebase Authentication → Settings → Authorized domains**, la connexion Google fonctionne aussi sur le site en ligne.
+
 ---
 
 ## Tests
@@ -177,7 +185,7 @@ Aucune couverture officielle n'est embarquée : les visuels sont générés en S
 ## Limites assumées
 
 - **Validation réelle manuelle, pas encore automatisée** : la Phase 3 a été validée en réel par l'utilisateur (Google, Firestore, règles publiées, migration, hors-ligne, multi-appareils, déconnexion, effacement). Aucune suite E2E automatisée ne tourne contre le projet réel, et les règles n'ont pas été testées sur l'émulateur Firestore.
-- **Hébergement Netlify** : le site est relié au dépôt GitHub avec déploiement continu sur `main`. La connexion Google sur le domaine Netlify exige d'ajouter `marvel-archive-app.netlify.app` dans *Firebase Authentication → Settings → Authorized domains* (réglage console Firebase, hors dépôt). Le service worker et le mode hors-ligne en HTTPS réel sur Netlify restent à vérifier.
+- **Hébergement Netlify** : le site est relié au dépôt GitHub avec déploiement continu sur `main` (webhook GitHub validé : un push déclenche un déploiement `ready` en ~5 s). La connexion Google sur le domaine Netlify exige d'ajouter `marvel-archive-app.netlify.app` dans *Firebase Authentication → Settings → Authorized domains* (réglage console Firebase, hors dépôt) — **pas encore fait à ce jour**. Le service worker et le rechargement hors-ligne ont été vérifiés en HTTPS sur Netlify après un premier chargement en ligne (les modules SDK Firebase sont alors servis depuis le cache runtime). Le script HUD injecté par Netlify (`.netlify/scripts/hud`) échoue hors-ligne sans impact sur l'application.
 - **Administration locale uniquement** : en mode démo, le CRUD sur le catalogue reste local (`localStorage`). En mode Firebase, l'administration partagée Firestore (`catalog_overrides`) arrive en Phase 4.
 - **Données éditoriales non vérifiées** : Phase 2 dédiée.
 - **Couvertures** : générées procéduralement ; Firebase Storage / Cloudinary non branché.
