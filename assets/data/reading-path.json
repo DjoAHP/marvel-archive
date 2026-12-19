@@ -1,0 +1,53 @@
+{
+  "meta": {
+    "schema_version": 1,
+    "description": "Grandes périodes du parcours de lecture. Chaque comic du parcours principal référence une era par son id et un reading_order global."
+  },
+  "eras": [
+    {
+      "id": "era-foundations",
+      "index": "I",
+      "label": "Les fondations",
+      "period": "1982 — 2010",
+      "description": "Les classiques, les grandes sagas et les Illuminati : tout ce qui pose le décor avant que Jonathan Hickman ne prenne les rênes.",
+      "from_order": 0,
+      "to_order": 109
+    },
+    {
+      "id": "era-hickman-ff",
+      "index": "II",
+      "label": "L'ère Hickman — Fantastic Four",
+      "period": "2009 — 2012",
+      "description": "Reed Richards choisit de résoudre les problèmes du monde. La famille s'agrandit, se brise et se réinvente — pendant que la Terre-1610 vacille.",
+      "from_order": 110,
+      "to_order": 199
+    },
+    {
+      "id": "era-avengers",
+      "index": "III",
+      "label": "Avengers & New Avengers",
+      "period": "2012 — 2014",
+      "description": "Deux séries, deux faces d'une même pièce : les Avengers face au cosmos, les Illuminati face à l'impossible. Infinity marque le centre de gravité de cette période.",
+      "from_order": 200,
+      "to_order": 299
+    },
+    {
+      "id": "era-time-runs-out",
+      "index": "IV",
+      "label": "Time Runs Out & Secret Wars",
+      "period": "2014 — 2015",
+      "description": "Le compte à rebours est lancé. Toutes les pièces posées depuis les origines convergent vers Secret Wars.",
+      "from_order": 300,
+      "to_order": 399
+    },
+    {
+      "id": "era-after",
+      "index": "V",
+      "label": "Après Secret Wars",
+      "period": "2016 — 2019",
+      "description": "Un univers refondé, des trajectoires inattendues : Fatalis cherche la rédemption, les araignées se relèvent et Hickman réinvente les X-Men.",
+      "from_order": 400,
+      "to_order": 999
+    }
+  ]
+}

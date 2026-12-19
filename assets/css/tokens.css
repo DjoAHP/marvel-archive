@@ -1,0 +1,93 @@
+/* ==========================================================================
+   MARVEL ARCHIVE — Design tokens
+   Direction artistique : « Dark Editorial Codex »
+   - fonds profonds bleu nuit, surfaces anthracite, filets fins ;
+   - titres et interface en Inter (sans-serif moderne, droite, très lisible) ;
+   - accent cramoisi #E63946, couleurs par collection.
+   Polices auto-hébergées (woff2) pour un fonctionnement PWA hors-ligne.
+   ========================================================================== */
+
+@font-face {
+  font-family: 'Inter';
+  src: url('../fonts/inter-variable-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* --- Fonds & surfaces --- */
+  --bg: #090b10;
+  --bg-deep: #06080c;
+  --sidebar: #0d1017;
+  --sidebar-top: #0f131c;
+  --surface: #11151e;
+  --card: #141923;
+  --card-2: #171d29;
+  --card-hover: #1a2130;
+  --input-bg: rgba(6, 8, 12, 0.55);
+
+  /* --- Bordures --- */
+  --border: #252d3a;
+  --border-soft: rgba(255, 255, 255, 0.07);
+  --border-strong: #364152;
+
+  /* --- Textes --- */
+  --text: #f1f4f9;
+  --text-2: #a3adbd;
+  --text-3: #768196;
+  --paper: #f4efe6;
+
+  /* --- Accent --- */
+  --accent: #e63946;
+  --accent-bright: #ff5964;
+  --accent-soft: #ff8d85;
+  --accent-deep: #a61e29;
+  --gold: #e9b44c;
+
+  /* --- Statuts --- */
+  --st-tobuy: #c3cbd9;
+  --st-tobuy-bg: rgba(255, 255, 255, 0.045);
+  --st-tobuy-border: rgba(255, 255, 255, 0.14);
+  --st-owned: #8db9ff;
+  --st-owned-bg: rgba(107, 166, 255, 0.12);
+  --st-owned-border: rgba(107, 166, 255, 0.32);
+  --st-read: #6fe0ae;
+  --st-read-bg: rgba(69, 196, 141, 0.12);
+  --st-read-border: rgba(69, 196, 141, 0.34);
+
+  /* --- Sémantique --- */
+  --success: #45c48d;
+  --warning: #f0b44c;
+  --warning-soft: #ffd48a;
+  --danger: #f2555f;
+  --info: #6ba6ff;
+
+  /* --- Typographie --- */
+  --font-display: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* --- Géométrie --- */
+  --radius-xs: 6px;
+  --radius-sm: 9px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --sidebar-w: 276px;
+  --sidebar-pad: 20px;
+  --topbar-h: 72px;
+  --page-pad-x: clamp(20px, 3.4vw, 48px);
+  --content-max: 1520px;
+
+  /* --- Ombres & mouvements --- */
+  --shadow-card: 0 22px 46px -30px rgba(0, 0, 0, 0.85);
+  --shadow-float: 0 34px 70px -28px rgba(0, 0, 0, 0.95);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* --- Couleur de collection par défaut (remplacée en inline style) --- */
+  --cat: var(--accent);
+  --cat-2: var(--gold);
+  --cat-deep: #1b0d09;
+}

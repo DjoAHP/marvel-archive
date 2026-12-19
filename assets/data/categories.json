@@ -1,0 +1,346 @@
+{
+  "meta": {
+    "schema_version": 1,
+    "notice": "Catégories éditoriales de MARVEL ARCHIVE. Les sections servent uniquement à organiser la bibliothèque ; le parcours global utilise reading_order."
+  },
+  "categories": [
+    {
+      "id": "hickman",
+      "number": "01",
+      "name": "Jonathan Hickman",
+      "short_name": "Hickman",
+      "tagline": "L'architecte des mondes",
+      "description": "Des Fantastic Four à Secret Wars, le grand dessein de Jonathan Hickman : des idées vastes, des sociétés secrètes et une horloge cosmique qui ne s'arrête jamais.",
+      "accent": "#FF6A3D",
+      "accent_secondary": "#F5C542",
+      "deep": "#1B0D09",
+      "featured": true,
+      "sections": [
+        {
+          "id": "hickman-fantastic-four",
+          "label": "Fantastic Four (2009–2012)",
+          "description": "Les fondations du run : Reed Richards décide de changer le monde.",
+          "comic_ids": ["hickman-ff-solutions", "hickman-ff-dark-reign", "hickman-ff-prime-elements", "hickman-ff-three", "hickman-ff-foundation"]
+        },
+        {
+          "id": "hickman-avengers",
+          "label": "Avengers (2012–2015)",
+          "description": "L'équipe s'élargit à l'échelle cosmique.",
+          "comic_ids": ["hickman-avengers-01", "hickman-avengers-02"]
+        },
+        {
+          "id": "hickman-new-avengers",
+          "label": "New Avengers (2013–2015)",
+          "description": "Dans l'ombre, les Illuminati prennent des décisions impossibles.",
+          "comic_ids": ["hickman-new-avengers-01", "hickman-new-avengers-02"]
+        },
+        {
+          "id": "hickman-infinity",
+          "label": "Infinity (2013)",
+          "description": "Deux fronts, un seul événement charnière.",
+          "comic_ids": ["hickman-infinity"]
+        },
+        {
+          "id": "hickman-time-runs-out",
+          "label": "Time Runs Out",
+          "description": "Le compte à rebours final avant la collision des réalités.",
+          "comic_ids": ["hickman-avengers-time-runs-out", "hickman-new-avengers-time-runs-out"]
+        },
+        {
+          "id": "hickman-secret-wars",
+          "label": "Secret Wars (2015)",
+          "description": "L'aboutissement de tout un parcours de lecture.",
+          "comic_ids": ["hickman-secret-wars"]
+        },
+        {
+          "id": "hickman-multiverse",
+          "label": "Multivers & Ultimate",
+          "description": "Le laboratoire Ultimate de Jonathan Hickman avant les Avengers.",
+          "comic_ids": ["multiverse-ultimate-ultimates"]
+        },
+        {
+          "id": "hickman-after",
+          "label": "Après Secret Wars — X-Men",
+          "description": "Hickman réinvente les mutants avec House of X / Powers of X.",
+          "comic_ids": ["xmen-house-of-x"]
+        },
+        {
+          "id": "hickman-french",
+          "label": "Collection française — à vérifier",
+          "description": "Entrées alternatives représentant les éditions françaises. Le contenu exact reste à documenter en Phase 2.",
+          "comic_ids": ["fr-hickman-avengers", "fr-secret-wars"]
+        }
+      ]
+    },
+    {
+      "id": "doom",
+      "number": "02",
+      "name": "Doctor Doom",
+      "short_name": "Doom",
+      "tagline": "Le monarque de Latverie",
+      "description": "L'ambition, l'orgueil et la tragédie de Victor von Doom — de ses origines à sa quête de rédemption, en passant par son rôle central dans Secret Wars.",
+      "accent": "#A78BFA",
+      "accent_secondary": "#6D5BD0",
+      "deep": "#130F24",
+      "featured": false,
+      "sections": [
+        {
+          "id": "doom-origins",
+          "label": "Aux origines de Fatalis",
+          "description": "Deux récits pour comprendre l'homme derrière le masque.",
+          "comic_ids": ["doom-books-of-doom", "doom-triumph-and-torment"]
+        },
+        {
+          "id": "doom-fantastic-four",
+          "label": "Fantastic Four et Fatalis",
+          "description": "La rivalité fondatrice avec Reed Richards.",
+          "comic_ids": ["doom-unthinkable"]
+        },
+        {
+          "id": "doom-greatest",
+          "label": "Grandes histoires de Fatalis",
+          "description": "Fatalis change de camp et questionne sa légende.",
+          "comic_ids": ["doom-infamous-iron-man"]
+        },
+        {
+          "id": "doom-secret-wars",
+          "label": "Secret Wars",
+          "description": "Le point de bascule de tout un univers.",
+          "comic_ids": ["hickman-secret-wars"]
+        }
+      ]
+    },
+    {
+      "id": "illuminati",
+      "number": "03",
+      "name": "Illuminati",
+      "short_name": "Illuminati",
+      "tagline": "Ceux qui décident dans l'ombre",
+      "description": "Les esprits les plus puissants de la Terre face à des choix impossibles. Le fil secret qui mène jusqu'à Secret Wars.",
+      "accent": "#E3B55B",
+      "accent_secondary": "#B98A35",
+      "deep": "#1B1509",
+      "featured": false,
+      "sections": [
+        {
+          "id": "illuminati-origins",
+          "label": "New Avengers: Illuminati",
+          "description": "La naissance du cercle secret.",
+          "comic_ids": ["illuminati-new-avengers"]
+        },
+        {
+          "id": "illuminati-civil-war",
+          "label": "Civil War et histoires associées",
+          "description": "Quand les héros s'affrontent et que la paranoïa s'installe.",
+          "comic_ids": ["sagas-civil-war", "sagas-secret-invasion"]
+        },
+        {
+          "id": "illuminati-hickman",
+          "label": "New Avengers par Hickman",
+          "description": "Le groupuscule confronté à la fin annoncée des mondes.",
+          "comic_ids": ["hickman-new-avengers-01", "hickman-new-avengers-02", "hickman-new-avengers-time-runs-out", "hickman-infinity"]
+        },
+        {
+          "id": "illuminati-other",
+          "label": "Autres apparitions importantes",
+          "description": "Leur influence dépasse largement leurs propres séries.",
+          "comic_ids": ["sagas-dark-reign", "hickman-secret-wars"]
+        }
+      ]
+    },
+    {
+      "id": "multiverse",
+      "number": "04",
+      "name": "Multivers Marvel",
+      "short_name": "Multivers",
+      "tagline": "Un monde, mille réalités",
+      "description": "Terre-1610, Spider-Verse et réalités alternatives : les histoires où les frontières entre les mondes se dissolvent.",
+      "accent": "#35D0E0",
+      "accent_secondary": "#2B8DA8",
+      "deep": "#07191E",
+      "featured": false,
+      "sections": [
+        {
+          "id": "multiverse-ultimate-ff",
+          "label": "Ultimate Fantastic Four",
+          "description": "La première famille de la Terre-1610.",
+          "comic_ids": ["multiverse-ultimate-ff"]
+        },
+        {
+          "id": "multiverse-bendis-trilogy",
+          "label": "La trilogie Ultimate de Brian Michael Bendis",
+          "description": "Enemy, Mystery, Doom : un seul récit en trois temps.",
+          "comic_ids": ["multiverse-ultimate-enemy", "multiverse-ultimate-mystery", "multiverse-ultimate-doom"]
+        },
+        {
+          "id": "multiverse-ultimates",
+          "label": "Ultimate Comics: The Ultimates",
+          "description": "Jonathan Hickman reprend les rênes de la Terre-1610.",
+          "comic_ids": ["multiverse-ultimate-ultimates"]
+        },
+        {
+          "id": "multiverse-spider-verse",
+          "label": "Spider-Verse",
+          "description": "Toutes les araignées du multivers réunies.",
+          "comic_ids": ["multiverse-spider-verse"]
+        },
+        {
+          "id": "multiverse-spider-geddon",
+          "label": "Spider-Geddon",
+          "description": "La relève des Spider-Héros.",
+          "comic_ids": ["multiverse-spider-geddon"]
+        },
+        {
+          "id": "multiverse-secret-wars",
+          "label": "Secret Wars",
+          "description": "Le multivers à son point de rupture.",
+          "comic_ids": ["hickman-secret-wars"]
+        }
+      ]
+    },
+    {
+      "id": "sagas",
+      "number": "05",
+      "name": "Grandes sagas",
+      "short_name": "Sagas",
+      "tagline": "Les événements qui changent tout",
+      "description": "Civil War, Annihilation, Secret Invasion, Siege… Les grands récits qui redistribuent les cartes de l'univers Marvel.",
+      "accent": "#E63946",
+      "accent_secondary": "#FF8A5B",
+      "deep": "#1D0A0D",
+      "featured": false,
+      "sections": [
+        {
+          "id": "sagas-avengers",
+          "label": "Avengers",
+          "description": "L'équipe de Hickman à l'échelle cosmique.",
+          "comic_ids": ["hickman-avengers-01", "hickman-avengers-02"]
+        },
+        {
+          "id": "sagas-xmen",
+          "label": "X-Men",
+          "description": "Un récit fondateur sur la tolérance et la peur.",
+          "comic_ids": ["xmen-god-loves-man-kills"]
+        },
+        {
+          "id": "sagas-spiderman",
+          "label": "Spider-Man",
+          "description": "Trois étapes du tisseur, de l'intime au multivers.",
+          "comic_ids": ["spiderman-blue", "spiderman-superior", "multiverse-spider-verse"]
+        },
+        {
+          "id": "sagas-civil-war",
+          "label": "Civil War",
+          "description": "Le conflit qui divise les héros.",
+          "comic_ids": ["sagas-civil-war"]
+        },
+        {
+          "id": "sagas-secret-invasion",
+          "label": "Secret Invasion",
+          "description": "La paranoïa à l'échelle planétaire.",
+          "comic_ids": ["sagas-secret-invasion"]
+        },
+        {
+          "id": "sagas-dark-reign",
+          "label": "Dark Reign",
+          "description": "L'ère où les pires prennent le pouvoir.",
+          "comic_ids": ["sagas-dark-reign"]
+        },
+        {
+          "id": "sagas-siege",
+          "label": "Siege",
+          "description": "La chute d'Asgard et le retour des héros.",
+          "comic_ids": ["sagas-siege"]
+        },
+        {
+          "id": "sagas-annihilation",
+          "label": "Annihilation",
+          "description": "Le grand récit cosmique de l'ère moderne.",
+          "comic_ids": ["sagas-annihilation"]
+        },
+        {
+          "id": "sagas-house-of-m",
+          "label": "House of M",
+          "description": "Quand Wanda réécrit la réalité.",
+          "comic_ids": ["sagas-house-of-m"]
+        },
+        {
+          "id": "sagas-other",
+          "label": "Autres événements majeurs",
+          "description": "Les charnières qui mènent jusqu'à Secret Wars.",
+          "comic_ids": ["hickman-infinity", "hickman-avengers-time-runs-out", "multiverse-spider-geddon", "hickman-secret-wars"]
+        }
+      ]
+    },
+    {
+      "id": "xmen",
+      "number": "06",
+      "name": "X-Men",
+      "short_name": "X-Men",
+      "tagline": "Les enfants de l'atome",
+      "description": "Des récits fondateurs à l'ère Krakoa : les mutants, leurs combats et leurs utopies.",
+      "accent": "#F5C542",
+      "accent_secondary": "#3B82F6",
+      "deep": "#0A1526",
+      "featured": false,
+      "sections": [
+        {
+          "id": "xmen-foundations",
+          "label": "Récit fondateur",
+          "description": "Le texte qui résume toute la peur que inspirent les mutants.",
+          "comic_ids": ["xmen-god-loves-man-kills"]
+        },
+        {
+          "id": "xmen-house-of-m",
+          "label": "House of M",
+          "description": "Une réalité réécrite par Wanda Maximoff.",
+          "comic_ids": ["sagas-house-of-m"]
+        },
+        {
+          "id": "xmen-krakoa",
+          "label": "L'ère Krakoa",
+          "description": "Jonathan Hickman réinvente les X-Men.",
+          "comic_ids": ["xmen-house-of-x"]
+        }
+      ]
+    },
+    {
+      "id": "spiderman",
+      "number": "07",
+      "name": "Spider-Man",
+      "short_name": "Spider-Man",
+      "tagline": "Le quartier ne dort jamais",
+      "description": "De l'élégie de Spider-Man: Blue aux dimensions du Spider-Verse : le tisseur sous toutes ses coutures.",
+      "accent": "#EF4444",
+      "accent_secondary": "#3B82F6",
+      "deep": "#150A12",
+      "featured": false,
+      "sections": [
+        {
+          "id": "spiderman-classic",
+          "label": "Classique",
+          "description": "Une lettre d'amour à Gwen Stacy et à la jeunesse de Peter Parker.",
+          "comic_ids": ["spiderman-blue"]
+        },
+        {
+          "id": "spiderman-superior",
+          "label": "Superior Spider-Man",
+          "description": "Le tisseur change de méthode.",
+          "comic_ids": ["spiderman-superior"]
+        },
+        {
+          "id": "spiderman-spider-verse",
+          "label": "Spider-Verse",
+          "description": "Toutes les araignées du multivers.",
+          "comic_ids": ["multiverse-spider-verse"]
+        },
+        {
+          "id": "spiderman-spider-geddon",
+          "label": "Spider-Geddon",
+          "description": "La relève passe à l'action.",
+          "comic_ids": ["multiverse-spider-geddon"]
+        }
+      ]
+    }
+  ]
+}

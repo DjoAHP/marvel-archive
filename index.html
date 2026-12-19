@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>MARVEL ARCHIVE — Bibliothèque personnelle</title>
+    <meta
+      name="description"
+      content="MARVEL ARCHIVE — bibliothèque numérique personnelle pour explorer, suivre et organiser vos lectures Marvel. Catalogue consultable sans compte ; connexion Google et synchronisation Firestore optionnelles."
+    />
+    <meta name="theme-color" content="#090B10" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="MARVEL Archive" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <!-- PWA -->
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./assets/images/icons/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./assets/images/icons/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./assets/images/icons/apple-touch-icon.png" />
+
+    <!-- Polices auto-hébergées (fonctionnement hors-ligne) -->
+    <link
+      rel="preload"
+      href="./assets/fonts/inter-variable-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+
+    <!-- Feuilles de style, dans l'ordre de la cascade -->
+    <link rel="stylesheet" href="./assets/css/tokens.css" />
+    <link rel="stylesheet" href="./assets/css/base.css" />
+    <link rel="stylesheet" href="./assets/css/layout.css" />
+    <link rel="stylesheet" href="./assets/css/components.css" />
+    <link rel="stylesheet" href="./assets/css/pages.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#page-root" data-skip-link>Aller au contenu principal</a>
+
+    <div class="app">
+      <!-- Sidebar desktop (remplie par components/layout.js) -->
+      <aside id="sidebar" class="sidebar" aria-label="Navigation latérale"></aside>
+
+      <div class="app__main">
+        <!-- Topbar (remplie par components/layout.js) -->
+        <header id="topbar" class="topbar" role="banner"></header>
+
+        <!-- Contenu de la page courante -->
+        <main id="page-root" class="page" tabindex="-1" aria-live="polite">
+          <!-- Chargement initial avant l'exécution des modules -->
+          <div class="state-view">
+            <div class="state-view__spinner" role="status" aria-label="Chargement de MARVEL ARCHIVE">
+              <span>Chargement…</span>
+            </div>
+            <p class="kicker"><span class="kicker__dot" aria-hidden="true"></span>Initialisation</p>
+            <h1 class="page-title">Ouverture de <em>l’archive</em>…</h1>
+            <p class="page-lede">Préparation du catalogue et de votre espace personnel.</p>
+          </div>
+        </main>
+
+        <footer class="app-footer">
+          <span><strong>MARVEL ARCHIVE</strong> · Bibliothèque personnelle</span>
+          <span id="app-footer-note">Chargement…</span>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Navigation basse mobile (remplie par components/layout.js) -->
+    <nav id="mobile-nav" class="mobile-nav" aria-label="Navigation principale mobile"></nav>
+
+    <!-- Racines des modales et notifications -->
+    <div id="overlay-root"></div>
+    <div id="toast-root" class="toast-root" role="region" aria-label="Notifications" aria-live="polite"></div>
+
+    <noscript>
+      <div style="padding: 24px; text-align: center; color: #f1f4f9; font-family: sans-serif">
+        MARVEL ARCHIVE nécessite JavaScript pour fonctionner. Activez-le dans votre navigateur puis
+        rechargez la page.
+      </div>
+    </noscript>
+
+    <!-- Bibliothèque d'icônes vendorisée (script classique : expose window.lucide) -->
+    <script src="./assets/vendor/lucide.min.js"></script>
+    <!-- Point d'entrée de l'application (modules ES natifs, aucun build) -->
+    <script type="module" src="./assets/js/app.js"></script>
+  </body>
+</html>

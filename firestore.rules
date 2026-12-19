@@ -1,0 +1,109 @@
+rules_version = '2';
+
+// ============================================================================
+// MARVEL ARCHIVE — Règles de sécurité Cloud Firestore (Phase 3/4)
+//
+// PRINCIPES
+//   1. Le catalogue éditorial public (JSON) n'est pas stocké dans Firestore :
+//      seules les surcharges d'administration le sont (`catalog_overrides`),
+//      lisibles publiquement et modifiables uniquement par un administrateur
+//      disposant du custom claim `admin == true`.
+//   2. Les données personnelles vivent exclusivement sous
+//      `users/{uid}/...` et ne sont lisibles / modifiables que par leur
+//      propriétaire authentifié.
+//   3. Tout le reste est refusé par défaut.
+//   4. Les règles ne remplacent pas les invariants métier du client :
+//      elles les renforcent côté serveur (statuts autorisés, lu => possédé).
+//
+// DÉPLOIEMENT (à effectuer par l'utilisateur, non testé sur émulateur) :
+//   firebase deploy --only firestore:rules
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- Helpers -----------------------------------------------------------
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Custom claim défini côté serveur (Admin SDK / script d'administration).
+    // Ne jamais accorder ce droit depuis le client.
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.get('admin', false) == true;
+    }
+
+    function isValidStatus(status) {
+      return status in ['to_buy', 'owned', 'read'];
+    }
+
+    // Enregistrement personnel : { status, owned_at, read_at, updated_at, note? }
+    // Invariants stricts :
+    //   to_buy : owned_at == null && read_at == null
+    //   owned  : owned_at != null && read_at == null
+    //   read   : owned_at != null && read_at != null (lu implique possédé)
+    // Les dates non nulles sont des Timestamp ; updated_at est obligatoire.
+    function isValidPersonalRecord(data) {
+      return data.keys().hasOnly(['status', 'owned_at', 'read_at', 'updated_at', 'note'])
+        && data.keys().hasAll(['status', 'owned_at', 'read_at', 'updated_at'])
+        && isValidStatus(data.status)
+        && data.updated_at is timestamp
+        && (data.owned_at == null || data.owned_at is timestamp)
+        && (data.read_at == null || data.read_at is timestamp)
+        && (data.status != 'to_buy' || (data.owned_at == null && data.read_at == null))
+        && (data.status != 'owned' || (data.owned_at != null && data.read_at == null))
+        && (data.status != 'read' || (data.owned_at != null && data.read_at != null))
+        && (!('note' in data) || (data.note is string && data.note.size() > 0 && data.note.size() <= 1000));
+    }
+
+    // --- Catalogue : surcharges d'administration --------------------------
+    // Lecture publique (le catalogue reste consultable sans compte).
+    // Écriture réservée aux administrateurs (custom claim `admin`).
+    match /catalog_overrides/{comicId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.id == comicId;
+      allow delete: if isAdmin();
+    }
+
+    // --- Espace personnel de chaque utilisateur ---------------------------
+    match /users/{userId} {
+
+      // Profil technique (pas de données sensibles).
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['displayName', 'email', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['displayName', 'email', 'createdAt', 'updatedAt'])
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
+      allow update: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['displayName', 'email', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['displayName', 'email', 'createdAt', 'updatedAt'])
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt is timestamp;
+      allow delete: if false;
+
+      // Statuts, dates et notes personnelles par album.
+      match /personal/{comicId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isValidPersonalRecord(request.resource.data);
+      }
+
+      // Préférences d'interface (filtres, tri, vue…).
+      match /settings/{settingId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // --- Refus par défaut -------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

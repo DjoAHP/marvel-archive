@@ -1,0 +1,18 @@
+# Dépendances / outils locaux
+node_modules/
+.firebase/
+.netlify/
+.vercel/
+
+# Tests et captures générés
+tests/screenshots/
+tests/__pycache__/
+test-results/
+playwright-report/
+
+# Système / éditeurs
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
