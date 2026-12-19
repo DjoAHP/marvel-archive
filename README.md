@@ -70,7 +70,9 @@ Aucune installation, aucun build. Il faut simplement servir le dossier via HTTP 
 python3 -m http.server 4173 --bind 127.0.0.1
 ```
 
-Ouvrir ensuite : <http://127.0.0.1:4173/>
+Ouvrir ensuite : <http://localhost:4173/>
+
+> Préférer `localhost` à `127.0.0.1` : `localhost` est déjà autorisé dans Firebase Authentication (`auth/unauthorized-domain` sinon). Si vous ouvrez `http://127.0.0.1:4173/`, ajoutez `127.0.0.1` dans *Authentication → Settings → Authorized domains*.
 
 > **Déploiement Netlify (déjà configuré)** : le dépôt GitHub [`DjoAHP/marvel-archive`](https://github.com/DjoAHP/marvel-archive) est relié au site Netlify [`marvel-archive-app`](https://marvel-archive-app.netlify.app) (`publish = "."`, aucune commande de build). Chaque push sur `main` déclenche automatiquement un nouveau déploiement. Le routage par hash (`#/...`) ne nécessite aucune règle de réécriture.
 >
