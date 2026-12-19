@@ -444,7 +444,7 @@ function openSharedResetConfirm() {
             : result?.error?.message || result?.message || '';
           let message;
           if (typeof result?.remaining === 'number' && result.remaining > 0) {
-            message = `Réinitialisation interrompue : ${result.remaining} surcharge${result.remaining > 1 ? 's' : ''} restent présentes (dernier état connu). Réessayez.${detail ? ` Détail : ${detail}` : ''}`;
+            message = `Réinitialisation interrompue : ${result.remaining} surcharge${result.remaining > 1 ? 's restent présentes' : ' reste présente'} (dernier état connu). Réessayez.${detail ? ` Détail : ${detail}` : ''}`;
           } else {
             message = detail || 'La réinitialisation a échoué. Réessayez.';
           }

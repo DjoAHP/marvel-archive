@@ -350,6 +350,11 @@
             setTimeout(() => {
               flushAll();
               flushCatalogOutbox();
+              // Abonnés catalogue restés sans snapshot (premier chargement hors-ligne).
+              emitCatalog({
+                fromCache: false,
+                hasPendingWrites: catalogPendingCount() > 0
+              });
             }, 0);
           });
           onlineListenerBound = true;
@@ -545,10 +550,14 @@
             }
             return;
           }
+          // Hors-ligne sans cache : aucun snapshot n'est émis ; le client reste
+          // honnêtement « Hors ligne — catalogue de base affiché » jusqu'au
+          // retour du réseau, qui déclenchera l'émission.
+          if (navigator.onLine === false) return;
           if (typeof onData === 'function') {
             onData({
               docs: clone(effectiveOverrides()),
-              fromCache: navigator.onLine === false,
+              fromCache: false,
               hasPendingWrites: catalogPendingCount() > 0
             });
           }

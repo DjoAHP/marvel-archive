@@ -465,7 +465,9 @@ def test_signin_popup(page, ctx, errors):
     page.wait_for_function("() => document.querySelector('#page-root')?.textContent.includes('Administration partagée')", timeout=6000)
     admin_text = page.locator('#page-root').inner_text()
     check('Administration partagée' in admin_text, 'route admin : écran Administration partagée pour un compte admin')
-    check(page.locator('.admin-table').count() == 1, 'route admin : tableau partagé affiché')
+    check(page.locator('.admin-banner--shared').count() == 1, 'route admin : bandeau partagé affiché')
+    check(page.locator('.admin-table tbody tr').count() == 37, 'route admin : 37 albums dans le tableau partagé')
+    check('Phase 4' not in admin_text, 'route admin : plus aucun texte placeholder Phase 4')
 
 
 # ---------------------------------------------------------------------------
@@ -901,6 +903,7 @@ def test_mobile(page, ctx, errors):
     check(ov <= 0, 'mobile modale invité : aucun débordement', f'overflow={ov}')
     page.screenshot(path=os.path.join(SHOTS, 'e2e-phase3-mobile-profile-guest-390.png'))
 
+    page.evaluate("window.__MARVEL_MOCK__.setAdmins(['google-uid-1'])")
     page.locator('#profile-signin-btn').click()
     wait_sync(page, 'Synchronisé', timeout=7000)
     wait_chip(page, 'Alex Lecteur')
@@ -911,11 +914,13 @@ def test_mobile(page, ctx, errors):
 
     page.goto(BASE_URL + '#/admin', wait_until='domcontentloaded')
     wait_ready(page)
+    page.wait_for_function("() => document.querySelector('.admin-sync')?.dataset.syncStatus === 'synced'", timeout=6000)
     admin_text = page.locator('#page-root').inner_text()
-    check('Accès' in admin_text and 'restreint' in admin_text, 'mobile admin sans claim : accès restreint')
+    check('Administration partagée' in admin_text, 'mobile admin : écran Administration partagée')
+    check(page.locator('.admin-banner--shared').count() == 1, 'mobile admin : bandeau partagé visible')
     ov = page.evaluate('document.documentElement.scrollWidth - window.innerWidth')
-    check(ov <= 0, 'mobile accès restreint : aucun débordement', f'overflow={ov}')
-    page.screenshot(path=os.path.join(SHOTS, 'e2e-phase3-mobile-admin-denied-390.png'))
+    check(ov <= 0, 'mobile admin partagée : aucun débordement', f'overflow={ov}')
+    page.screenshot(path=os.path.join(SHOTS, 'e2e-phase3-mobile-admin-390.png'))
 
 
 # ---------------------------------------------------------------------------
