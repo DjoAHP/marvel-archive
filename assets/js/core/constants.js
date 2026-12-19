@@ -64,6 +64,7 @@ export function getEditionType(value) {
 export const DATA_STATUS = {
   demo: { label: 'Démonstration', tone: 'warning' },
   local: { label: 'Ajout local', tone: 'info' },
+  shared: { label: 'Ajout partagé', tone: 'info' },
   verified: { label: 'Vérifié', tone: 'success' }
 };
 
