@@ -14,7 +14,7 @@
  * Incrémenter CACHE_VERSION à chaque changement des fichiers précachés.
  */
 
-const CACHE_VERSION = 'v7';
+const CACHE_VERSION = 'v8';
 const SHELL_CACHE = `marvel-archive-shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `marvel-archive-runtime-${CACHE_VERSION}`;
 const FIREBASE_CDN_PREFIX = 'https://www.gstatic.com/firebasejs/11.6.0/';
@@ -86,6 +86,7 @@ const PRECACHE_URLS = [
   './assets/js/components/search-overlay.js',
   './assets/js/components/status-control.js',
   './assets/js/components/ui.js',
+  './assets/js/pages/admin-shared.page.js',
   './assets/js/pages/admin.page.js',
   './assets/js/pages/category.page.js',
   './assets/js/pages/collection.page.js',

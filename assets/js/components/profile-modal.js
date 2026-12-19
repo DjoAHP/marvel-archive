@@ -262,7 +262,7 @@ function openFirebaseProfileModal(state) {
           </div>
           <div>
             <dt>Catalogue</dt>
-            <dd>Les albums éditoriaux viennent de fichiers JSON (<code>assets/data/</code>) et restent consultables sans compte.</dd>
+            <dd>Les albums éditoriaux viennent de fichiers JSON (<code>assets/data/</code>) et restent consultables sans compte. Les surcharges d’administration sont publiées dans Cloud Firestore pour tous les visiteurs.</dd>
           </div>
         </dl>
       </section>
@@ -300,6 +300,11 @@ function openFirebaseProfileModal(state) {
       </div>
 
       <footer class="profile-modal__footer">
+        ${
+          canAccessAdmin(user)
+            ? `<a class="btn btn--soft" href="#/admin">${icon('Settings2', 15)} Administration partagée</a>`
+            : ''
+        }
         <button type="button" class="btn btn--ghost" data-modal-close>Fermer</button>
       </footer>
     </div>`;

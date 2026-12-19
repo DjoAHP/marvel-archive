@@ -129,7 +129,12 @@ export function render({ params }) {
             ${icon('HardDrive', 16)}
             <p><strong>Album ajouté localement.</strong> Cette fiche est enregistrée dans ce navigateur uniquement (Phase 1, sans synchronisation).</p>
           </div>`
-        : '';
+        : comic.data_status === 'shared'
+          ? `<div class="notice notice--info detail-notice">
+              ${icon('CloudUpload', 16)}
+              <p><strong>Album ajouté par un administrateur.</strong> Cette fiche est publiée via Firestore pour tous les visiteurs ; le catalogue JSON de base reste intact.</p>
+            </div>`
+          : '';
 
   const buyBlock =
     status === 'to_buy'

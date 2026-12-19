@@ -1,4 +1,4 @@
-import { APP_CONFIG, FIREBASE_CONFIG } from '../config/app.config.js';
+import { APP_CONFIG } from '../config/app.config.js';
 import { escapeHtml, escapeAttr, icon, refreshIcons } from '../utils/dom.js';
 import { initials } from '../utils/format.js';
 import { getSecretWarsProgress } from '../data/catalog.service.js';
@@ -68,9 +68,9 @@ export function renderSidebar(state, activeNav) {
   if (!root) return;
 
   const isAdmin = canAccessAdmin(state.user);
-  // En mode Firebase activé, l'administration partagée arrive en Phase 4 :
-  // aucune entrée de navigation n'est exposée, même avec le custom claim admin.
-  const adminEnabled = isAdmin && !FIREBASE_CONFIG.enabled;
+  // L'entrée « Administration » est visible dès que le custom claim admin est
+  // présent (démo locale ou administration partagée Firestore en Phase 4).
+  const adminEnabled = isAdmin;
   const personal = NAV_ITEMS.filter((item) => item.group === 'personal');
   const explore = NAV_ITEMS.filter((item) => item.group === 'explore');
   const manage = NAV_ITEMS.filter((item) => item.group === 'manage' && adminEnabled);

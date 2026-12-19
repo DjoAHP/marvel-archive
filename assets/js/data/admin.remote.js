@@ -202,7 +202,7 @@ export function deriveCatalogSync({
       detail: 'Écriture des surcharges en cours vers Cloud Firestore.'
     };
   }
-  if (fromCache) {
+  if (fromCache || !hasSnapshot) {
     return {
       status: 'syncing',
       label: 'Chargement des surcharges…',

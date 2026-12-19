@@ -18,7 +18,7 @@ projet Firebase (Google réel, Firestore réel, règles déployées) reste à fa
 par l'utilisateur — voir docs/FIREBASE-SETUP.md.
 
 Suites couvertes : config incomplète, SDK indisponible, invité + admin
-masquée, connexion Google (popup, admin claim ignoré), statuts connectés +
+masquée, connexion Google (popup, accès admin partagé), statuts connectés +
 rechargement, mise à jour distante, migration cloud vide, fusion avec
 conflits, échec partiel de migration, erreur d'écriture, hors-ligne / retour
 réseau, déconnexion, effacement (invité, compte, échec), popup bloquée →
@@ -397,13 +397,14 @@ def test_guest_nominal(page, ctx, errors):
     page.locator('.profile-modal [data-modal-close]').last.click()
     wait_modal_closed(page)
 
-    # Route admin → écran Phase 4, aucun CRUD local
+    # Route admin → accès restreint pour un invité, aucun CRUD local
     page.goto(BASE_URL + '#/admin', wait_until='domcontentloaded')
     wait_ready(page)
     admin_text = page.locator('#page-root').inner_text()
-    check('Phase 4' in admin_text, 'route #/admin : écran Administration partagée Phase 4', admin_text[:120])
+    check('Accès' in admin_text and 'restreint' in admin_text, 'route #/admin invité : accès restreint', admin_text[:120])
+    check('custom claim admin' in admin_text, 'accès restreint invité : droit admin expliqué')
     check(page.locator('.admin-table').count() == 0 and page.locator('#admin-comic-form').count() == 0, 'aucun CRUD local admin en mode Firebase')
-    page.screenshot(path=os.path.join(SHOTS, 'e2e-phase3-admin-phase4-1440.png'))
+    page.screenshot(path=os.path.join(SHOTS, 'e2e-phase3-admin-denied-1440.png'))
 
     # Statut invité : persiste, aucune fausse synchro
     page.goto(BASE_URL + '#/collection', wait_until='domcontentloaded')
@@ -419,14 +420,14 @@ def test_guest_nominal(page, ctx, errors):
 
 
 # ---------------------------------------------------------------------------
-# 4. Connexion Google (popup) + admin claim ignorée
+# 4. Connexion Google (popup) + accès administration partagée
 # ---------------------------------------------------------------------------
 def test_signin_popup(page, ctx, errors):
     page.goto(BASE_URL + '#/', wait_until='domcontentloaded')
     wait_ready(page)
     wait_sync(page, 'Mode invité')
 
-    # Même avec le custom claim admin simulé, l'administration partagée reste Phase 4.
+    # Avec le custom claim admin simulé, l'entrée Administration devient visible.
     page.evaluate("window.__MARVEL_MOCK__.setAdmins(['google-uid-1'])")
 
     open_profile(page)
@@ -446,7 +447,7 @@ def test_signin_popup(page, ctx, errors):
     check(profile and profile['email'] == 'alex@example.test' and profile['createdAt'] and profile['updatedAt'], 'profil technique créé dans Firestore simulé', str(profile))
 
     labels = page.locator('.nav-link__label').all_inner_texts()
-    check('Administration' not in labels, 'admin masquée même avec custom claim admin', str(labels))
+    check('Administration' in labels, 'entrée Administration visible avec custom claim admin', str(labels))
 
     open_profile(page)
     text = page.locator('.profile-modal').inner_text()
@@ -454,14 +455,17 @@ def test_signin_popup(page, ctx, errors):
     check('alex@example.test' in text, 'modale connecté : email')
     check(page.locator('#profile-signout-btn').count() == 1, 'bouton déconnexion présent')
     check(page.locator('#profile-signin-btn').count() == 0, 'bouton connexion absent une fois connecté')
-    check(page.locator('.profile-modal a[href="#/admin"]').count() == 0, 'aucun lien admin dans la modale connecté')
+    check(page.locator('.profile-modal a[href="#/admin"]').count() == 1, 'lien Administration partagée dans la modale connecté')
     page.screenshot(path=os.path.join(SHOTS, 'e2e-phase3-profile-connected-1440.png'))
     page.locator('.profile-modal [data-modal-close]').last.click()
     wait_modal_closed(page)
 
     page.goto(BASE_URL + '#/admin', wait_until='domcontentloaded')
     wait_ready(page)
-    check('Phase 4' in page.locator('#page-root').inner_text(), 'route admin toujours Phase 4 pour un compte admin')
+    page.wait_for_function("() => document.querySelector('#page-root')?.textContent.includes('Administration partagée')", timeout=6000)
+    admin_text = page.locator('#page-root').inner_text()
+    check('Administration partagée' in admin_text, 'route admin : écran Administration partagée pour un compte admin')
+    check(page.locator('.admin-table').count() == 1, 'route admin : tableau partagé affiché')
 
 
 # ---------------------------------------------------------------------------
@@ -907,10 +911,11 @@ def test_mobile(page, ctx, errors):
 
     page.goto(BASE_URL + '#/admin', wait_until='domcontentloaded')
     wait_ready(page)
-    check('Phase 4' in page.locator('#page-root').inner_text(), 'mobile admin : écran Phase 4')
+    admin_text = page.locator('#page-root').inner_text()
+    check('Accès' in admin_text and 'restreint' in admin_text, 'mobile admin sans claim : accès restreint')
     ov = page.evaluate('document.documentElement.scrollWidth - window.innerWidth')
-    check(ov <= 0, 'mobile admin Phase 4 : aucun débordement', f'overflow={ov}')
-    page.screenshot(path=os.path.join(SHOTS, 'e2e-phase3-mobile-admin-phase4-390.png'))
+    check(ov <= 0, 'mobile accès restreint : aucun débordement', f'overflow={ov}')
+    page.screenshot(path=os.path.join(SHOTS, 'e2e-phase3-mobile-admin-denied-390.png'))
 
 
 # ---------------------------------------------------------------------------

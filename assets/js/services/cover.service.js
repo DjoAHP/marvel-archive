@@ -279,7 +279,14 @@ function buildSvg(comic, categories) {
   const eyebrowY = Math.max(374, firstBaseline - Math.round(fontSize * 0.98) - 16);
 
   const eyebrow = String(comic.author?.[0] || pal.shortName || 'MARVEL ARCHIVE').toUpperCase();
-  const statusMark = comic.data_status === 'local' ? 'LOCAL' : comic.data_status === 'verified' ? 'ARCHIVE' : 'DÉMO';
+  const statusMark =
+    comic.data_status === 'local'
+      ? 'LOCAL'
+      : comic.data_status === 'verified'
+        ? 'ARCHIVE'
+        : comic.data_status === 'shared'
+          ? 'PARTAGÉ'
+          : 'DÉMO';
   const year = Number.isFinite(Number(comic.original_year)) && Number(comic.original_year) > 0 ? String(comic.original_year) : 'À VÉRIFIER';
   const footerLeft = comic.edition_type === 'french_edition' ? 'ÉDITION FRANÇAISE · À VÉRIFIER' : `${pal.shortName.toUpperCase()} · ${year}`;
   const orderLabel = comic.in_reading_path !== false && Number.isFinite(Number(comic.reading_order))

@@ -9,8 +9,9 @@ import {
 import { openModal, closeModal } from '../services/modal.service.js';
 import { renderCover } from '../services/cover.service.js';
 import { openComicForm } from '../components/admin-form.js';
+import { render as renderSharedAdmin } from './admin-shared.page.js';
 import { pageHeading, emptyState, dataStatusBadge } from '../components/ui.js';
-import { escapeHtml, escapeAttr, icon, categoryStyle, refreshIcons, options } from '../utils/dom.js';
+import { escapeHtml, escapeAttr, icon, categoryStyle, refreshIcons } from '../utils/dom.js';
 import { formatYear, normalizeText } from '../utils/format.js';
 import { FIREBASE_CONFIG } from '../config/app.config.js';
 
@@ -41,21 +42,35 @@ export function renderAccessDenied() {
   };
 }
 
-export function renderAdminPhase4() {
+function renderAdminChecking() {
   return {
     title: 'Administration',
     label: 'Administration',
     html: `
-      <div class="state-view reveal">
-        <span class="state-view__icon">${icon('Settings2', 30)}</span>
+      <div class="state-view reveal" role="status">
+        <span class="state-view__icon">${icon('ShieldCheck', 30)}</span>
         <p class="kicker">Administration</p>
-        <h1 class="page-title">Administration <em>partagée.</em></h1>
-        <p class="page-lede">Firebase est activé sur cette application. L’écriture partagée du catalogue dans Cloud Firestore — réservée aux administrateurs disposant du custom claim <code>admin</code> — arrive en <strong>Phase 4</strong>.</p>
-        <div class="state-view__hint">${icon('Info', 14)} <span>Aucune modification locale du catalogue n’est proposée ici : en mode Firebase, les surcharges locales de démonstration sont désactivées pour ne pas laisser croire à une publication partagée.</span></div>
-        <div class="state-view__actions">
-          <a class="btn btn--primary" href="#/">${icon('House', 16)} Retour à l'accueil</a>
-          <a class="btn btn--ghost" href="#/bibliotheque">${icon('LibraryBig', 16)} Explorer la bibliothèque</a>
-        </div>
+        <h1 class="page-title">Vérification des <em>droits d’administration…</em></h1>
+        <p class="page-lede">La session Firebase est en cours de chargement.</p>
+      </div>`
+  };
+}
+
+function renderFirebaseAccessDenied(user) {
+  const isGuest = !user || user.isGuest || !user.uid || user.uid === 'guest';
+  const message = isGuest
+    ? 'Cette interface est réservée aux administrateurs. Connectez-vous avec un compte Google disposant du custom claim admin.'
+    : 'Votre compte connecté ne dispose pas du droit d’administration (custom claim admin requis).';
+  return {
+    title: 'Accès restreint',
+    label: 'Administration',
+    html: `
+      <div class="access-denied reveal">
+        <span class="access-denied__icon">${icon('Lock', 30)}</span>
+        <p class="kicker">Administration</p>
+        <h1 class="page-title">Accès <em>restreint.</em></h1>
+        <p class="page-lede">${escapeHtml(message)}</p>
+        <a class="btn btn--ghost" href="#/">${icon('House', 16)} Retour à l'accueil</a>
       </div>`
   };
 }
@@ -219,9 +234,15 @@ function adminListMarkup(state, query) {
 export function render() {
   const state = getState();
 
-  // Mode Firebase activé : pas d'administration locale trompeuse (Phase 4).
+  // Mode Firebase activé : vérification des droits puis administration partagée.
   if (FIREBASE_CONFIG.enabled) {
-    return renderAdminPhase4();
+    if (state.sync?.mode === 'initializing' || state.user?.pending) {
+      return renderAdminChecking();
+    }
+    if (!canAccessAdmin(state.user)) {
+      return renderFirebaseAccessDenied(state.user);
+    }
+    return renderSharedAdmin();
   }
 
   if (!canAccessAdmin(state.user)) {

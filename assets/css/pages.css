@@ -2660,6 +2660,161 @@
   gap: 4px;
 }
 
+/* --- Administration partagée (Phase 4, Firestore) --- */
+
+.admin-banner--shared {
+  border-color: rgba(107, 166, 255, 0.26);
+  background: linear-gradient(120deg, rgba(107, 166, 255, 0.09) 0%, rgba(107, 166, 255, 0.02) 100%);
+}
+
+.admin-banner--shared .admin-banner__icon {
+  border-color: rgba(107, 166, 255, 0.3);
+  background: rgba(107, 166, 255, 0.1);
+  color: var(--info);
+}
+
+.admin-banner--shared .admin-banner__body strong {
+  color: #a9cbff;
+}
+
+.admin-banner__identity {
+  margin-top: 4px;
+  font-size: 11.5px !important;
+  color: var(--text-3) !important;
+}
+
+.admin-banner__identity strong {
+  display: inline;
+  margin: 0;
+  font-size: inherit;
+  color: var(--text-2);
+}
+
+.admin-sync {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 180px;
+}
+
+.admin-sync__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-soft);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.admin-sync[data-sync-status='synced'] .admin-sync__badge {
+  color: var(--success);
+  border-color: rgba(69, 196, 141, 0.3);
+  background: rgba(69, 196, 141, 0.08);
+}
+
+.admin-sync[data-sync-status='syncing'] .admin-sync__badge {
+  color: #a9cbff;
+  border-color: rgba(107, 166, 255, 0.3);
+  background: rgba(107, 166, 255, 0.08);
+}
+
+.admin-sync[data-sync-status='offline'] .admin-sync__badge {
+  color: var(--warning-soft);
+  border-color: rgba(240, 180, 76, 0.3);
+  background: rgba(240, 180, 76, 0.08);
+}
+
+.admin-sync[data-sync-status='error'] .admin-sync__badge {
+  color: #ffb3b8;
+  border-color: rgba(242, 85, 95, 0.32);
+  background: rgba(242, 85, 95, 0.1);
+}
+
+.admin-sync[data-sync-status='unavailable'] .admin-sync__badge {
+  color: var(--text-3);
+}
+
+.admin-sync__detail {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-3);
+}
+
+.admin-origin {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.admin-origin__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.admin-origin__meta {
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--text-3);
+}
+
+.admin-row--hidden td {
+  background: rgba(240, 180, 76, 0.03);
+}
+
+.admin-row--hidden .admin-book__cover {
+  opacity: 0.65;
+  filter: grayscale(0.5);
+}
+
+.admin-toolbar__controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+}
+
+.admin-hidden-toggle {
+  white-space: nowrap;
+}
+
+.admin-table__foot {
+  margin-top: 10px;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.confirm__error {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(242, 85, 95, 0.32);
+  background: rgba(242, 85, 95, 0.08);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #ffb3b8;
+  text-align: left;
+}
+
+.reset-confirm__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+  text-align: left;
+}
+
+.reset-confirm__input {
+  width: 100%;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
 /* --------------------------------------------------------------------------
    États globaux (chargement, erreur, 404) & accès refusé
    -------------------------------------------------------------------------- */
@@ -3049,6 +3204,11 @@
     flex: 1 1 100%;
   }
 
+  .admin-toolbar__controls {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
   .admin-table-wrap {
     border: 0;
     overflow: visible;
@@ -3099,6 +3259,7 @@
 
   .admin-table td[data-label='Album'],
   .admin-table td[data-label='Collections'],
+  .admin-table td[data-label='Origine'],
   .admin-table td[data-label='Actions'] {
     grid-column: 1 / -1;
   }
