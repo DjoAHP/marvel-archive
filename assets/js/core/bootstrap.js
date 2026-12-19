@@ -1,6 +1,7 @@
 import { APP_CONFIG, FIREBASE_CONFIG } from '../config/app.config.js';
 import { getState, setState } from './store.js';
 import { loadOverrides, mergeCatalog } from '../data/admin.repository.js';
+import { emptyOverrides } from '../data/admin.remote.js';
 import { loadPersonal } from '../data/personal.repository.js';
 
 /**
@@ -47,7 +48,10 @@ export async function bootstrapData() {
     const eras = Array.isArray(pathJson?.eras) ? pathJson.eras : [];
     const seedItems = demoJson?.items && typeof demoJson.items === 'object' ? demoJson.items : {};
 
-    const overrides = loadOverrides();
+    // Mode Firebase : le JSON de base est la seule source au démarrage ; les
+    // surcharges Firestore arrivent par l'abonnement public (catalog-sync).
+    // Les overrides localStorage ne sont ni lus ni modifiés dans ce mode.
+    const overrides = FIREBASE_CONFIG.enabled ? emptyOverrides() : loadOverrides();
     const catalog = mergeCatalog(baseComics, overrides);
 
     const user = getState().user;
@@ -72,6 +76,7 @@ export async function bootstrapData() {
       baseComics,
       baseIds: baseComics.map((comic) => comic.id),
       overrides,
+      overrideMeta: {},
       catalog,
       categories,
       eras,

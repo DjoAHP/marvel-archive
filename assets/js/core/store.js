@@ -12,6 +12,7 @@ const state = {
   baseComics: [],
   baseIds: [],
   overrides: { created: {}, updated: {}, deleted: [] },
+  overrideMeta: {},
   catalog: [],
   categories: [],
   eras: [],
@@ -24,6 +25,13 @@ const state = {
   // Session et synchronisation
   user: null,
   sync: null,
+  catalogSync: {
+    status: 'idle', // 'idle' | 'syncing' | 'synced' | 'offline' | 'error' | 'unavailable'
+    fromCache: false,
+    hasPendingWrites: false,
+    hasSnapshot: false,
+    error: null
+  },
 
   // État d'interface persistant pendant la session
   ui: {
@@ -38,7 +46,8 @@ const state = {
       filter: 'all' // 'all' | 'unread' | 'read'
     },
     admin: {
-      q: ''
+      q: '',
+      showHidden: false
     }
   }
 };

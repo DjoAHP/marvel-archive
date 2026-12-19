@@ -6,6 +6,7 @@ import { setComicStatus } from './core/actions.js';
 import { authService } from './services/auth.service.js';
 import { getSyncState } from './services/sync.service.js';
 import { startFirebaseSession, refreshConnectivity } from './services/session.service.js';
+import { startCatalogSync } from './services/catalog-sync.service.js';
 import { isModalOpen, closeModal } from './services/modal.service.js';
 import { refreshIcons } from './utils/dom.js';
 import { renderChrome } from './components/layout.js';
@@ -322,6 +323,9 @@ async function init() {
     console.warn('[app] Initialisation Firebase impossible :', error?.message || error);
     setState({ sync: getSyncState('sdk-unavailable') });
   }
+
+  // 3. Surcharges partagées du catalogue : lecture publique en temps réel.
+  startCatalogSync();
 }
 
 if (document.readyState === 'loading') {
