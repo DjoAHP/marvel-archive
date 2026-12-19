@@ -34,6 +34,8 @@
   const profileKey = (uid) => `mock_fb:profiles:${uid}`;
   const personalKey = (uid) => `mock_fb:personal:${uid}`;
   const outboxKey = (uid) => `mock_fb:outbox:${uid}`;
+  const OVERRIDES_KEY = 'mock_fb:overrides';
+  const CATALOG_OUTBOX_KEY = 'mock_fb:catalogOutbox';
 
   const DEFAULT_GOOGLE_USER = {
     uid: 'google-uid-1',
@@ -75,7 +77,12 @@
       redirectPending: false,
       failNextWrite: false,
       failWriteId: null,
-      failDelete: false
+      failDelete: false,
+      // Administration partagée (catalog_overrides)
+      catalogReadDenied: false,
+      failNextCatalogWrite: false,
+      failNextCatalogDelete: false,
+      failCatalogResetAfter: null
     };
   }
   function getFlags() {
@@ -99,6 +106,48 @@
     return box && typeof box === 'object' ? Object.keys(box).length : 0;
   }
 
+  /* --- Administration partagée : surcharges du catalogue ---------------- */
+
+  function storedOverrides() {
+    const value = readJson(OVERRIDES_KEY, {});
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  }
+  function getCatalogOutbox() {
+    const value = readJson(CATALOG_OUTBOX_KEY, {});
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  }
+  function effectiveOverrides() {
+    const merged = clone(storedOverrides());
+    for (const [comicId, entry] of Object.entries(getCatalogOutbox())) {
+      if (!entry) continue;
+      if (entry.op === 'delete') delete merged[comicId];
+      else if (entry.op === 'set' && entry.doc) merged[comicId] = clone({ ...entry.doc, id: comicId });
+    }
+    return merged;
+  }
+  function catalogPendingCount() {
+    return Object.keys(getCatalogOutbox()).length;
+  }
+  function currentRawAuth() {
+    return readJson(AUTH_KEY, null);
+  }
+  function isCurrentAdmin() {
+    const user = currentRawAuth();
+    if (!user || !user.uid) return false;
+    const admins = readJson(ADMINS_KEY, []);
+    return Array.isArray(admins) && admins.includes(user.uid);
+  }
+  function catalogError(code, message) {
+    const error = new Error(message);
+    error.code = code;
+    return error;
+  }
+  function requireCatalogAdmin() {
+    if (!isCurrentAdmin()) {
+      throw catalogError('permission-denied', 'Droits administrateur requis (custom claim admin) — refus simulé.');
+    }
+  }
+
   /* ---------------------------------------------------------------------- */
   /* État en mémoire (par chargement de page)                                */
   /* ---------------------------------------------------------------------- */
@@ -109,6 +158,10 @@
   /** @type {Array<{ uid: string, resolve: Function }>} */
   const pendingOutboxResolvers = [];
   const flushingUids = new Set();
+  /** Abonnés publics aux surcharges catalogue + promesses d'écriture hors-ligne. */
+  const catalogSubscribers = new Set();
+  const catalogPendingResolvers = [];
+  let flushingCatalog = false;
 
   function emitTo(uid, sub, snapshot) {
     try {
@@ -182,6 +235,103 @@
     for (const uid of uids) flushUid(uid);
   }
 
+  /* --- Catalogue partagé : émission et file hors-ligne ------------------- */
+
+  function emitCatalog({ fromCache = false, hasPendingWrites = false } = {}) {
+    if (!catalogSubscribers.size) return;
+    const docs = clone(effectiveOverrides());
+    for (const sub of [...catalogSubscribers]) {
+      try {
+        if (typeof sub.onData === 'function') {
+          sub.onData({
+            docs: clone(docs),
+            fromCache: Boolean(fromCache),
+            hasPendingWrites: Boolean(hasPendingWrites)
+          });
+        }
+      } catch (error) {
+        console.warn('[mock-fb] Erreur dans onData catalogue', error);
+      }
+    }
+  }
+
+  function resolveCatalogPending() {
+    while (catalogPendingResolvers.length) {
+      const entry = catalogPendingResolvers.shift();
+      try {
+        entry.resolve();
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+
+  function rejectCatalogPending(error) {
+    while (catalogPendingResolvers.length) {
+      const entry = catalogPendingResolvers.shift();
+      try {
+        entry.reject(error);
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+
+  /** Applique la file d'écritures catalogue après retour réseau (ou rejet claim). */
+  function flushCatalogOutbox() {
+    if (navigator.onLine === false) return;
+    if (flushingCatalog) return;
+    const entries = Object.entries(getCatalogOutbox());
+    if (!entries.length) return;
+
+    flushingCatalog = true;
+    emitCatalog({ fromCache: false, hasPendingWrites: true });
+
+    setTimeout(() => {
+      try {
+        if (!isCurrentAdmin()) {
+          removeKey(CATALOG_OUTBOX_KEY);
+          emitCatalog({ fromCache: false, hasPendingWrites: false });
+          rejectCatalogPending(
+            catalogError('permission-denied', 'Droits administrateur requis (custom claim admin) — synchronisation refusée.')
+          );
+          return;
+        }
+        const server = storedOverrides();
+        for (const [comicId, entry] of entries) {
+          if (entry.op === 'delete') delete server[comicId];
+          else if (entry.op === 'set' && entry.doc) server[comicId] = clone({ ...entry.doc, id: comicId });
+        }
+        writeJson(OVERRIDES_KEY, server);
+        removeKey(CATALOG_OUTBOX_KEY);
+        emitCatalog({ fromCache: false, hasPendingWrites: catalogPendingCount() > 0 });
+        resolveCatalogPending();
+      } finally {
+        flushingCatalog = false;
+      }
+    }, Math.max(0, Number(getFlags().delayMs) || 0));
+  }
+
+  async function commitCatalogOnline(comicId, entry) {
+    const box = getCatalogOutbox();
+    box[comicId] = entry;
+    writeJson(CATALOG_OUTBOX_KEY, box);
+    emitCatalog({ fromCache: false, hasPendingWrites: true });
+
+    await delay(getFlags().delayMs);
+
+    const currentBox = getCatalogOutbox();
+    const server = storedOverrides();
+    if (entry.op === 'delete') delete server[comicId];
+    else if (entry.doc) server[comicId] = clone({ ...entry.doc, id: comicId });
+    writeJson(OVERRIDES_KEY, server);
+    delete currentBox[comicId];
+    if (Object.keys(currentBox).length) writeJson(CATALOG_OUTBOX_KEY, currentBox);
+    else removeKey(CATALOG_OUTBOX_KEY);
+
+    emitCatalog({ fromCache: false, hasPendingWrites: catalogPendingCount() > 0 });
+  }
+
   /* ---------------------------------------------------------------------- */
   /* Backend simulé (contrat firebase.provider.js)                           */
   /* ---------------------------------------------------------------------- */
@@ -197,7 +347,10 @@
         if (!onlineListenerBound) {
           window.addEventListener('online', () => {
             // Laisse l'événement applicatif (refreshConnectivity) passer d'abord.
-            setTimeout(flushAll, 0);
+            setTimeout(() => {
+              flushAll();
+              flushCatalogOutbox();
+            }, 0);
           });
           onlineListenerBound = true;
         }
@@ -377,6 +530,100 @@
         else removeKey(outboxKey(uid));
 
         emitPersonal(uid, { fromCache: false, hasPendingWrites: pendingCount(uid) > 0 });
+      },
+
+      /* --- Administration partagée : surcharges catalogue ---------------- */
+
+      subscribeCatalogOverrides({ onData, onError } = {}) {
+        const sub = { onData, onError };
+        catalogSubscribers.add(sub);
+        setTimeout(() => {
+          if (!catalogSubscribers.has(sub)) return;
+          if (getFlags().catalogReadDenied) {
+            if (typeof onError === 'function') {
+              onError(catalogError('permission-denied', 'Lecture de catalog_overrides refusée (simulation).'));
+            }
+            return;
+          }
+          if (typeof onData === 'function') {
+            onData({
+              docs: clone(effectiveOverrides()),
+              fromCache: navigator.onLine === false,
+              hasPendingWrites: catalogPendingCount() > 0
+            });
+          }
+        }, 0);
+        return () => {
+          catalogSubscribers.delete(sub);
+        };
+      },
+
+      async setCatalogOverride(comicId, doc) {
+        requireCatalogAdmin();
+        const flags = getFlags();
+        if (flags.failNextCatalogWrite) {
+          setFlags({ failNextCatalogWrite: false });
+          throw catalogError('unavailable', 'Écriture catalogue refusée par le backend simulé.');
+        }
+        const entry = { op: 'set', doc: clone({ ...doc, id: comicId }) };
+        if (navigator.onLine === false) {
+          const box = getCatalogOutbox();
+          box[comicId] = entry;
+          writeJson(CATALOG_OUTBOX_KEY, box);
+          emitCatalog({ fromCache: true, hasPendingWrites: true });
+          return new Promise((resolve, reject) => {
+            catalogPendingResolvers.push({ resolve, reject });
+          });
+        }
+        await commitCatalogOnline(comicId, entry);
+      },
+
+      async deleteCatalogOverride(comicId) {
+        requireCatalogAdmin();
+        const flags = getFlags();
+        if (flags.failNextCatalogDelete) {
+          setFlags({ failNextCatalogDelete: false });
+          throw catalogError('unavailable', 'Suppression catalogue refusée par le backend simulé.');
+        }
+        const entry = { op: 'delete' };
+        if (navigator.onLine === false) {
+          const box = getCatalogOutbox();
+          box[comicId] = entry;
+          writeJson(CATALOG_OUTBOX_KEY, box);
+          emitCatalog({ fromCache: true, hasPendingWrites: true });
+          return new Promise((resolve, reject) => {
+            catalogPendingResolvers.push({ resolve, reject });
+          });
+        }
+        await commitCatalogOnline(comicId, entry);
+      },
+
+      async deleteCatalogOverrides(comicIds = []) {
+        requireCatalogAdmin();
+        const ids = [...new Set((comicIds || []).filter(Boolean))];
+        if (!ids.length) return;
+        const flags = getFlags();
+        emitCatalog({ fromCache: false, hasPendingWrites: true });
+        await delay(flags.delayMs);
+
+        const server = storedOverrides();
+        const box = getCatalogOutbox();
+        let deletions = 0;
+        try {
+          for (const comicId of ids) {
+            if (typeof flags.failCatalogResetAfter === 'number' && deletions >= flags.failCatalogResetAfter) {
+              throw catalogError('unavailable', 'Réinitialisation interrompue par le backend simulé.');
+            }
+            delete server[comicId];
+            delete box[comicId];
+            deletions += 1;
+          }
+        } finally {
+          writeJson(OVERRIDES_KEY, server);
+          if (Object.keys(box).length) writeJson(CATALOG_OUTBOX_KEY, box);
+          else removeKey(CATALOG_OUTBOX_KEY);
+          emitCatalog({ fromCache: false, hasPendingWrites: catalogPendingCount() > 0 });
+        }
       }
     };
   }
@@ -432,6 +679,38 @@
     flush(uid) {
       if (uid) flushUid(uid);
       else flushAll();
+    },
+
+    /* --- Administration partagée ---------------------------------------- */
+
+    getOverrides() {
+      return clone(storedOverrides());
+    },
+    getCatalogOutbox() {
+      return clone(getCatalogOutbox());
+    },
+    seedOverrides(map) {
+      writeJson(OVERRIDES_KEY, map && typeof map === 'object' ? map : {});
+    },
+    /** Simule une modification distante (écriture serveur + snapshot). */
+    pushCatalogRemote(doc) {
+      if (!doc || !doc.id) return;
+      const server = storedOverrides();
+      server[doc.id] = clone(doc);
+      writeJson(OVERRIDES_KEY, server);
+      emitCatalog({ fromCache: false, hasPendingWrites: catalogPendingCount() > 0 });
+    },
+    removeCatalogRemote(comicId) {
+      const server = storedOverrides();
+      delete server[comicId];
+      writeJson(OVERRIDES_KEY, server);
+      emitCatalog({ fromCache: false, hasPendingWrites: catalogPendingCount() > 0 });
+    },
+    flushCatalog() {
+      flushCatalogOutbox();
+    },
+    catalogSubscriberCount() {
+      return catalogSubscribers.size;
     }
   };
 })();
