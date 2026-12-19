@@ -9,12 +9,19 @@ import {
   clearPersonal
 } from '../data/personal.repository.js';
 import * as adminRepository from '../data/admin.repository.js';
-import { authService } from '../services/auth.service.js';
+import { authService, canAccessAdmin } from '../services/auth.service.js';
 import {
   pushPersonalRecord,
   eraseAccountProgress
 } from '../services/session.service.js';
 import { toast } from '../services/toast.service.js';
+import { reportCatalogError } from '../services/catalog-sync.service.js';
+import {
+  buildOverrideDocument,
+  estimateOverrideBytes,
+  MAX_OVERRIDE_DOCUMENT_BYTES,
+  translateCatalogError
+} from '../data/admin.remote.js';
 
 /**
  * Actions métier centralisées.
@@ -249,6 +256,236 @@ export function resetCatalogOverrides() {
   refreshCatalogFromOverrides(result.overrides);
   toast('Modifications du catalogue réinitialisées.', { type: 'info' });
   return { ok: result.ok, error: result.error };
+}
+
+/* ------------------------------------------------------------------ */
+/* Administration partagée du catalogue (Firestore — Phase 4)          */
+/* ------------------------------------------------------------------ */
+
+function browserOnline() {
+  return typeof navigator === 'undefined' ? true : navigator.onLine !== false;
+}
+
+function sharedAdminGuard() {
+  const state = getState();
+  if (!FIREBASE_CONFIG.enabled || !canAccessAdmin(state.user)) {
+    return {
+      ok: false,
+      error: new Error('Droits administrateur requis (custom claim admin).'),
+      code: 'permission-denied'
+    };
+  }
+  const backend = authService.getBackend();
+  if (!backend) {
+    return {
+      ok: false,
+      error: new Error('Service Firebase indisponible : administration partagée inaccessible.'),
+      message: 'Service Firebase indisponible : administration partagée inaccessible.'
+    };
+  }
+  return { ok: true, backend };
+}
+
+function overrideIdSet(state) {
+  const ids = new Set();
+  for (const id of Object.keys(state.overrides?.created || {})) ids.add(id);
+  for (const id of Object.keys(state.overrides?.updated || {})) ids.add(id);
+  for (const id of state.overrides?.deleted || []) ids.add(id);
+  for (const id of Object.keys(state.overrideMeta || {})) ids.add(id);
+  return ids;
+}
+
+function overrideIdsFromState(state) {
+  return [...overrideIdSet(state)];
+}
+
+function followWriteInBackground(promise, successMessage) {
+  promise.then(
+    () => {
+      toast(successMessage);
+    },
+    (error) => {
+      reportCatalogError(error);
+      toast(translateCatalogError(error), { type: 'error' });
+    }
+  );
+}
+
+/**
+ * Exécute une écriture partagée avec un comportement honnête en ligne et hors-ligne.
+ * - Hors-ligne : Firestore met l'écriture en file ; la modale peut se fermer avec
+ *   un toast explicite, tandis que la promesse reste suivie en arrière-plan.
+ * - En ligne : la promesse n'est résolue qu'à la confirmation réelle, sauf si le
+ *   réseau tombe pendant l'attente (bascule vers le suivi en arrière-plan).
+ */
+function runSharedWrite(startWrite, successMessage) {
+  let writePromise;
+  try {
+    writePromise = Promise.resolve(startWrite());
+  } catch (error) {
+    writePromise = Promise.reject(error);
+  }
+
+  if (!browserOnline()) {
+    followWriteInBackground(writePromise, successMessage);
+    toast('Hors-ligne : modification en attente de synchronisation.', { type: 'info' });
+    return Promise.resolve({ ok: true, pending: true });
+  }
+
+  return new Promise((resolve) => {
+    let settled = false;
+    let offlineHandler = null;
+
+    const detachOffline = () => {
+      if (offlineHandler && typeof window !== 'undefined') {
+        window.removeEventListener('offline', offlineHandler);
+      }
+      offlineHandler = null;
+    };
+
+    if (typeof window !== 'undefined') {
+      offlineHandler = () => {
+        if (settled) return;
+        settled = true;
+        detachOffline();
+        followWriteInBackground(writePromise, successMessage);
+        toast('Hors-ligne : modification en attente de synchronisation.', { type: 'info' });
+        resolve({ ok: true, pending: true });
+      };
+      window.addEventListener('offline', offlineHandler, { once: true });
+    }
+
+    writePromise.then(
+      () => {
+        if (settled) return;
+        settled = true;
+        detachOffline();
+        toast(successMessage);
+        resolve({ ok: true });
+      },
+      (error) => {
+        if (settled) return;
+        settled = true;
+        detachOffline();
+        reportCatalogError(error);
+        resolve({ ok: false, error, code: error?.code });
+      }
+    );
+  });
+}
+
+/**
+ * Crée ou modifie un album dans le catalogue partagé Firestore.
+ * @param {object} comic fiche complète (data_status forcé à 'shared' pour un ajout)
+ */
+export async function saveSharedComic(comic) {
+  const guard = sharedAdminGuard();
+  if (!guard.ok) return guard;
+
+  const state = getState();
+  if (!comic || typeof comic !== 'object' || typeof comic.id !== 'string' || !comic.id.trim()) {
+    return { ok: false, error: new Error('Identifiant d’album manquant.') };
+  }
+
+  const comicId = comic.id;
+  const kind = state.baseIds.includes(comicId) ? 'updated' : 'created';
+  const isNew = kind === 'created' && !(state.catalog || []).some((item) => item.id === comicId);
+
+  let doc;
+  try {
+    doc = buildOverrideDocument({ comicId, kind, comic, user: state.user });
+  } catch (error) {
+    return { ok: false, error };
+  }
+
+  if (estimateOverrideBytes(doc) > MAX_OVERRIDE_DOCUMENT_BYTES) {
+    return {
+      ok: false,
+      error: new Error('Document trop volumineux (limite 900 Ko) : réduisez la couverture ou le texte.'),
+      code: 'too-large'
+    };
+  }
+
+  return runSharedWrite(
+    () => guard.backend.setCatalogOverride(comicId, doc),
+    isNew ? 'Album ajouté au catalogue partagé.' : 'Album enregistré dans le catalogue partagé.'
+  );
+}
+
+/** Supprime (masque un album de base, retire un ajout partagé) dans Firestore. */
+export async function deleteSharedComic(comicId) {
+  const guard = sharedAdminGuard();
+  if (!guard.ok) return guard;
+
+  const state = getState();
+  const isBase = state.baseIds.includes(comicId);
+
+  if (!isBase) {
+    return runSharedWrite(
+      () => guard.backend.deleteCatalogOverride(comicId),
+      'Album retiré du catalogue partagé.'
+    );
+  }
+
+  let doc;
+  try {
+    doc = buildOverrideDocument({
+      comicId,
+      kind: 'deleted',
+      comic: null,
+      user: state.user
+    });
+  } catch (error) {
+    return { ok: false, error };
+  }
+
+  return runSharedWrite(
+    () => guard.backend.setCatalogOverride(comicId, doc),
+    'Album masqué pour tous les visiteurs.'
+  );
+}
+
+/** Restaure la fiche JSON d'origine (supprime la surcharge/tombstone). */
+export async function restoreSharedComic(comicId) {
+  const guard = sharedAdminGuard();
+  if (!guard.ok) return guard;
+
+  return runSharedWrite(
+    () => guard.backend.deleteCatalogOverride(comicId),
+    'Album restauré pour tous les visiteurs.'
+  );
+}
+
+/**
+ * Réinitialise toutes les surcharges partagées (suppression par lots).
+ * Interdit hors-ligne pour éviter une file de suppressions ambiguë.
+ */
+export async function resetSharedCatalog() {
+  const guard = sharedAdminGuard();
+  if (!guard.ok) return guard;
+
+  if (!browserOnline()) {
+    return {
+      ok: false,
+      error: new Error(
+        'Réinitialisation indisponible hors-ligne : reconnectez-vous pour éviter une file de suppressions ambiguë.'
+      )
+    };
+  }
+
+  const state = getState();
+  const ids = overrideIdsFromState(state);
+  if (!ids.length) return { ok: true, remaining: 0 };
+
+  try {
+    await guard.backend.deleteCatalogOverrides(ids);
+    toast('Surcharges partagées réinitialisées : catalogue JSON de base restauré.');
+    return { ok: true };
+  } catch (error) {
+    reportCatalogError(error);
+    const remaining = overrideIdSet(getState()).size;
+    return { ok: false, error, remaining };
+  }
 }
 
 /* ------------------------------------------------------------------ */
