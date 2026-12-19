@@ -1,10 +1,10 @@
-# Modèle de données — MARVEL ARCHIVE (Phase 3)
+# Modèle de données — MARVEL ARCHIVE (Phases 3 & 4)
 
 ## 1. Principes
 
 - **Catalogue éditorial immuable** : les fichiers de `assets/data/` décrivent les albums et collections. Ils ne contiennent **jamais** de statut personnel (`status`, `owned_at`, `read_at`, etc.).
-- **Overrides locaux** : les opérations d'administration sont stockées à part dans `localStorage` et fusionnées à la lecture avec le catalogue JSON. En mode Firebase, l'administration partagée est hors périmètre (Phase 4).
-- **Données personnelles séparées** : en mode démo ou invité, statuts, dates et notes vivent dans un espace `localStorage` dédié. Pour un compte connecté (mode Firebase), la source de vérité est Cloud Firestore (`users/{uid}/personal/{comicId}`), avec un cache local d'affichage par compte.
+- **Surcharges d'administration** : les opérations d'administration sont stockées à part du catalogue JSON et fusionnées à la lecture (`mergeCatalog`). En **mode démo**, ce sont des overrides `localStorage`. En **mode Firebase (Phase 4)**, ce sont des documents publics Cloud Firestore (`catalog_overrides/{comicId}`) — les overrides locaux éventuels ne sont plus lus ni appliqués (conservés intacts), et le JSON de base reste immuable.
+- **Données personnelles séparées** : en mode démo ou invité, statuts, dates et notes vivent dans un espace `localStorage` dédié. Pour un compte connecté (mode Firebase), la source de vérité est Cloud Firestore (`users/{uid}/personal/{comicId}`), avec un cache local d'affichage par compte. Les surcharges partagées ne contiennent **jamais** de statut personnel ; la suppression d'un album partagé laisse les statuts personnels des lecteurs intacts (orphelins conservés, restaurés si l'album revient).
 - **Aucune invention silencieuse** : les données de démonstration sont marquées (`data_status: "demo"`, notes « À vérifier »). Les statuts personnels de démo (`demo-profile.json`) ne sont **jamais** chargés quand Firebase est activé. Les éditions françaises ne comportent volontairement ni tome, ni ISBN, ni date.
 
 Toutes les clés `localStorage` sont préfixées par `marvel_archive_v1:`.
@@ -57,7 +57,7 @@ Toutes les clés `localStorage` sont préfixées par `marvel_archive_v1:`.
 | `collects_ids` | string[] | Albums compilés par cette édition (ex. édition française). |
 | `duplicates` | string[] | Albums au contenu identique ou redondant. |
 | `notes` | string | Notes éditoriales, avertissements « à vérifier ». |
-| `data_status` | `"demo"` \| `"local"` \| `"verified"` | Provenance de la donnée (`local` ajouté via l'admin). |
+| `data_status` | `"demo"` \| `"local"` \| `"shared"` \| `"verified"` | Provenance de la donnée (`local` : ajout admin démo ; `shared` : ajout via l'administration partagée Phase 4, badge « Ajout partagé »). |
 
 Les 37 entrées comprennent 35 albums dans le parcours (5 ères) et 2 éditions françaises placeholder (`fr-hickman-avengers`, `fr-secret-wars`) avec `in_reading_path: false` et `reading_order: null`.
 
@@ -212,11 +212,11 @@ Un album absent de `items` est considéré comme `to_buy` (« À acheter ») san
 
 ---
 
-## 7. Overrides d'administration dans `localStorage`
+## 7. Surcharges d'administration — mode démo (`localStorage`)
 
 ### Clé
 
-`marvel_archive_v1:admin_overrides` (aucune clé si aucune modification).
+`marvel_archive_v1:admin_overrides` (aucune clé si aucune modification). **Mode démo uniquement** : en mode Firebase, cette clé n'est plus lue ni appliquée (les surcharges Firestore la remplacent), mais elle n'est jamais supprimée.
 
 ```json
 {
@@ -243,7 +243,7 @@ Un album absent de `items` est considéré comme `to_buy` (« À acheter ») san
 | Modifier un album local | Remplace l'entrée dans `created`. |
 | Supprimer un album local | Retiré de `created` (et de `deleted`), statut personnel nettoyé. |
 | Supprimer un album de base | Tombstone dans `deleted`, retiré de `updated` ; le JSON source n'est jamais modifié. |
-| Réinitialiser | Supprime la clé `admin_overrides` ; état local remis à vide. |
+| Réinitialiser | Supprime la clé `admin_overrides` ; état local remis à vide. (Démo uniquement : en mode Firebase, la réinitialisation supprime les documents `catalog_overrides` — voir §7 bis.) |
 
 Les objets retournés par `loadOverrides` / `normalizeOverrides` sont systématiquement clonés pour éviter toute mutation partagée entre appels.
 
@@ -253,6 +253,56 @@ Les objets retournés par `loadOverrides` / `normalizeOverrides` sont systémati
 - Redimensionnement canvas à **640 px de large maximum**, export **JPEG qualité 0.84** (`data:image/jpeg;base64,…`).
 - Poids cible : ≤ **900 Ko** (limite `APP_CONFIG.cover.maxUploadBytes`). Au-delà, message d'erreur explicite et aucune écriture.
 - En cas de dépassement du quota `localStorage`, les actions renvoient un message dédié sans corrompre l'état.
+
+---
+
+## 7 bis. Surcharges partagées — Cloud Firestore (Phase 4)
+
+### Documents `catalog_overrides/{comicId}`
+
+Un document par album surchargé (id = id de l'album, qu'il soit de base ou créé) :
+
+```js
+{
+  id: string,                    // = comicId, slug ≤ 48 caractères (+ suffixe -2, -3… si collision)
+  kind: 'created' | 'updated' | 'deleted',
+  comic: object | null,          // fiche album complète ; null si kind === 'deleted' (tombstone)
+  updated_at: Timestamp,          // date de la dernière écriture
+  updated_by: string,             // uid de l'administrateur (imposé = requérant par les règles)
+  updated_by_name: string         // nom affiché (≤ 80 caractères)
+}
+```
+
+- `kind: 'created'` — album ajouté au catalogue partagé (`comic.data_status = 'shared'`, badge « Ajout partagé », couverture générée marquée `PARTAGÉ`).
+- `kind: 'updated'` — fiche de base modifiée : `comic` contient la fiche complète, fusionnée par-dessus le JSON de base.
+- `kind: 'deleted'` — masquage réversible : `comic = null`, tombstone conservée (l'album reste restaurable) ; le JSON de base n'est jamais modifié.
+- **Métadonnées par surcharge uniquement** : pas de journal d'audit ni d'historique ; en cas d'édition simultanée, le **dernier écrivain gagne**. Auteur et date sont affichés dans le tableau d'administration et l'encart de fiche.
+
+### Règles de fusion (identiques au mode démo)
+
+`normalizeOverrideDocs` (client) reconstruit `{ created, updated, deleted }` à partir des documents, puis `mergeCatalog` applique : albums de base − `deleted` + `updated` (marqueurs `_origin: 'base'`, `_edited: true`) + `created` (`_origin: 'shared'`), tri par `reading_order` puis `title_fr`. Les métadonnées sont conservées à part dans `state.overrideMeta`.
+
+### Opérations (mode Firebase)
+
+| Action | Effet Firestore |
+|---|---|
+| Ajouter / modifier un album | `setDoc` du document complet (`kind: 'created'` ou `'updated'`). |
+| Supprimer un album de base | `setDoc` du tombstone (`kind: 'deleted'`, `comic: null`). |
+| Supprimer un ajout partagé | `deleteDoc` du document (retrait définitif ; les statuts personnels orphelins des lecteurs sont conservés). |
+| Restaurer un album | `deleteDoc` du document (la fiche JSON d'origine ou l'ajout partagé redevient la référence). |
+| Réinitialiser | `deleteDoc` de tous les documents par lots ≤ 450, **en ligne uniquement**, confirmation par saisie exacte `RÉINITIALISER` ; en cas d'échec partiel, le nombre de surcharges restantes est affiché et l'opération peut être reprise. |
+
+### Limites de taille (validation client **avant** écriture, règle serveur en dernier rempart)
+
+| Contrôle | Limite | Comportement |
+|---|---|---|
+| Fichier de couverture uploadé | ≤ **420 Ko** bruts (`maxUploadBytesRemote`) | Erreur explicite, aucune écriture. |
+| Data URL de couverture | ≤ **600 000** caractères (client et règle `cover.size() <= 600000`) | Erreur explicite, aucune écriture. |
+| Document de surcharge | ≤ **900 Ko** estimés (`estimateOverrideBytes`, marge sous la limite Firestore de 1 Mio) | Erreur explicite, aucune écriture. |
+
+### Hors-ligne
+
+Les écritures partagées passent par la file du SDK Firestore (cache persistant) : la modale se ferme avec un toast « Hors-ligne : modification en attente de synchronisation. », la modification est visible localement dès le snapshot avec écritures en attente, et le suivi continue en arrière-plan — au rejet (ex. claim admin retiré entre-temps), toast d'erreur et **rollback au dernier snapshot serveur confirmé**. Le reset global est désactivé hors-ligne.
 
 ---
 
@@ -272,7 +322,7 @@ Les objets retournés par `loadOverrides` / `normalizeOverrides` sont systémati
 
 ---
 
-## 9. Modèle Cloud Firestore (Phase 3)
+## 9. Modèle Cloud Firestore (Phases 3 & 4)
 
 ```text
 users/{uid}
@@ -292,7 +342,16 @@ users/{uid}/personal/{comicId}
     note?: string                 // omise si vide
   }
 
-catalog_overrides/{comicId}       // Phase 4 (non utilisé en Phase 3)
+catalog_overrides/{comicId}       // Phase 4 : surcharges partagées du catalogue (voir §7 bis)
+  {
+    id: string,                    // = comicId
+    kind: 'created' | 'updated' | 'deleted',
+    comic: object | null,          // fiche complète (data_status 'shared' pour un ajout) ou null (tombstone)
+    updated_at: Timestamp,
+    updated_by: string,             // uid admin (imposé par les règles)
+    updated_by_name: string
+  }
+
 users/{uid}/settings/preferences  // réservé (non utilisé en Phase 3)
 ```
 
@@ -312,7 +371,7 @@ users/{uid}/settings/preferences  // réservé (non utilisé en Phase 3)
 | Donnée locale | Source de vérité Phase 3 |
 |---|---|
 | Catalogue JSON | Fichier JSON public statique (inchangé) |
-| `admin_overrides` (mode démo) | JSON public + `catalog_overrides/{comicId}` en Phase 4 |
+| `admin_overrides` (mode démo) | **Ignorés en mode Firebase** (conservés intacts) ; remplacés par `catalog_overrides/{comicId}` (Phase 4) |
 | `personal:demo-local` | Démo uniquement (Firebase `enabled: false`) |
 | `personal:guest` | Fusionné vers `users/{uid}/personal` au 1er login, puis vidé |
 | `personal:cache:<uid>` | Cache d'affichage de `users/{uid}/personal` |
@@ -320,4 +379,4 @@ users/{uid}/settings/preferences  // réservé (non utilisé en Phase 3)
 | Préférences d'interface (non persistées) | `users/{uid}/settings/preferences` (réservé, hors périmètre Phase 3) |
 | Profil utilisateur | `users/{uid}` + Firebase Auth (`displayName`, `email`, Timestamps) |
 
-> **Statut au 19/12/2026** : le modèle Firestore et `firestore.rules` ont été **publiés sur le projet réel et validés par l'usage** (connexion Google, écritures/lectures propriétaire, migration, hors-ligne, effacement). Les règles n'ont **pas** été testées sur émulateur ; validation et tests restants décrits dans [`FIREBASE-SETUP.md`](FIREBASE-SETUP.md).
+> **Statut au 19/12/2026** : le modèle Firestore **Phase 3** et `firestore.rules` ont été **publiés sur le projet réel et validés par l'usage** (connexion Google, écritures/lectures propriétaire, migration, hors-ligne, effacement). La **Phase 4** (surcharges `catalog_overrides`) est **implémentée et validée en simulé** (16 suites E2E + 14 tests unitaires, backend Firestore simulé) ; la validation réelle reste à faire : republier les règles durcies, définir le custom claim `admin`, tester une écriture/lecture réelles. Les règles n'ont **pas** été testées sur émulateur ; validation et tests restants décrits dans [`FIREBASE-SETUP.md`](FIREBASE-SETUP.md).

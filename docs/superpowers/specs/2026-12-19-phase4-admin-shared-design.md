@@ -1,7 +1,7 @@
 # Phase 4 — Administration partagée du catalogue (Firestore)
 
 **Date** : 2026-12-19
-**Statut** : design validé par l'utilisateur (sections architecture, interface, technique) — spécification en attente de revue finale
+**Statut** : **implémentée et validée en simulé le 19/12/2026** (16/16 suites E2E `tests/e2e_phase4.py`, 14 tests unitaires `tests/unit_phase4_admin_remote.test.mjs`, non-régression Phase 1 14/14 et Phase 3 17/17, 0 erreur console). **Validation réelle restante** : republier les règles `firestore.rules` durcies, définir le custom claim `admin: true`, autoriser le domaine Netlify, puis suivre la checklist `docs/FIREBASE-SETUP.md` §6 bis.
 **Portée** : gestion partagée du catalogue éditorial via la collection Firestore `catalog_overrides`, réservée aux administrateurs disposant du custom claim `admin: true`. Suite directe de la Phase 3 (Firebase Auth + progression personnelle).
 
 ---

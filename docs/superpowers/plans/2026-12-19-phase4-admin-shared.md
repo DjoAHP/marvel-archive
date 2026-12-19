@@ -756,18 +756,18 @@ Commit : `Add Phase 4 end-to-end tests and update Phase 3 expectations`.
 
 ## 5. Checklist de sortie
 
-- [ ] `admin.remote.js` + `tests/unit_phase4_admin_remote.test.mjs` verts (normalisation, doc, taille, sync dérivée, erreurs)
-- [ ] `firebase.provider.js` : `subscribeCatalogOverrides`, `setCatalogOverride`, `deleteCatalogOverride`, `deleteCatalogOverrides`
-- [ ] `mock_firebase_backend.js` étendu (overrides, outbox, admin simulé, flags, API) + Phase 3 toujours 17/17 avant bascule UI
-- [ ] Store / bootstrap / `catalog-sync.service.js` / `app.js` : lecture publique temps réel, overrides locaux ignorés en Firebase, retry, connectivité
-- [ ] Actions partagées : garde admin, validation taille, en ligne/hors-ligne, rollback, reset renforcé en ligne uniquement
-- [ ] `admin-form.js` extrait (modes `local`/`shared`, IDs conservés, limites 420 Kio / 600 000 chars)
-- [ ] `admin-shared.page.js` + `admin.page.js` : aiguillage, accès restreint, vérification droits, stats, tableau, bascule albums masqués, métadonnées, modales async et reset par saisie `RÉINITIALISER`
-- [ ] `layout.js`, `profile-modal.js`, `comic.page.js`, `cover.service.js`, `constants.js`, `pages.css` : nav admin visible, lien « Administration partagée », encart et marque `shared`, styles desktop/mobile
-- [ ] `firestore.rules` durcies (non déployées, non testées émulateur — publication par l'utilisateur)
-- [ ] `service-worker.js` v7 + 4 modules précachés, script de précache sans manquant
-- [ ] `tests/e2e_phase4.py` 15 suites vertes ; `tests/e2e_phase3.py` mis à jour vert ; `tests/e2e_phase1.py` 14/14 ; unitaires 11/11 + Phase 4 verts
-- [ ] captures desktop/mobile Phase 4 générées et inspectées
-- [ ] docs (`README.md`, `ARCHITECTURE.md`, `DATA-MODEL.md`, `FIREBASE-SETUP.md`, spec) à jour
-- [ ] commits poussés sur `main`, site Netlify en ligne en v0.4.0 (SW v7)
-- [ ] synthèse honnête : validé simulé/automatiqé vs à valider en réel par l'utilisateur (règles, claim admin, domaine Netlify, checklist)
+- [x] `admin.remote.js` + `tests/unit_phase4_admin_remote.test.mjs` verts (14/14 : normalisation, doc, taille, sync dérivée, erreurs)
+- [x] `firebase.provider.js` : `subscribeCatalogOverrides`, `setCatalogOverride`, `deleteCatalogOverride`, `deleteCatalogOverrides`
+- [x] `mock_firebase_backend.js` étendu (overrides, outbox catalogue, admin simulé, flags, API) + Phase 3 toujours 17/17 avant bascule UI
+- [x] Store / bootstrap / `catalog-sync.service.js` / `app.js` : lecture publique temps réel, overrides locaux ignorés en Firebase, retry, connectivité
+- [x] Actions partagées : garde admin, validation taille, en ligne/hors-ligne, rollback, reset renforcé en ligne uniquement
+- [x] `admin-form.js` extrait (modes `local`/`shared`, IDs conservés, limites 420 Kio / 600 000 chars)
+- [x] `admin-shared.page.js` + `admin.page.js` : aiguillage, accès restreint, vérification droits, stats, tableau, bascule albums masqués, métadonnées, modales async et reset par saisie `RÉINITIALISER`
+- [x] `layout.js`, `profile-modal.js`, `comic.page.js`, `cover.service.js`, `constants.js`, `pages.css` : nav admin visible, lien « Administration partagée », encart et marque `shared`, styles desktop/mobile
+- [x] `firestore.rules` durcies (non déployées, non testées émulateur — publication par l'utilisateur avant la validation réelle)
+- [x] `service-worker.js` **v8** (bump final après ajout CSS/modules) + 4 modules Phase 4 précachés, vérification précache 61 URLs sans manquant
+- [x] `tests/e2e_phase4.py` **16 suites** vertes (0 erreur console) ; `tests/e2e_phase3.py` mis à jour 17/17 (bandeau partagé + tableau 37 lignes + mobile admin) ; `tests/e2e_phase1.py` 14/14 ; unitaires 11/11 + 14/14 Phase 4
+- [x] captures desktop/mobile Phase 4 générées (`tests/screenshots/e2e-phase4-*.png` : accès, admin, formulaire, fiche partagée, masqués, reset, mobile 390 px)
+- [x] docs (`README.md`, `ARCHITECTURE.md`, `DATA-MODEL.md`, `FIREBASE-SETUP.md`, spec) à jour avec statut « implémenté, validé en simulé ; validation réelle à faire »
+- [ ] commits poussés sur `main`, site Netlify en ligne en v0.4.0 (SW v8) — **Tâche 12**
+- [ ] synthèse honnête : validé en simulé vs à valider en réel par l'utilisateur (règles durcies à republier, claim admin, domaine Netlify, checklist §6 bis) — **Tâche 12**

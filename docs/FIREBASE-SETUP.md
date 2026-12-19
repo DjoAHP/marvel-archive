@@ -1,14 +1,15 @@
-# Configuration Firebase — Guide pas à pas (Phase 3 & 4)
+# Configuration Firebase — Guide pas à pas (Phases 3 & 4)
 
 > **Statut vérifié au 19/12/2026**
 >
 > - La **Phase 3** (Firebase Authentication Google + synchronisation Firestore de la progression personnelle) est **implémentée et validée en réel** sur un projet Firebase : configuration Web renseignée dans `assets/js/config/firebase.config.js` (`enabled: true`), Google Auth activé, domaine `localhost` autorisé, Cloud Firestore créé, `firestore.rules` **publiées via la console**, connexion Google, écriture/lecture Firestore, persistance au rechargement, migration invité → compte avec fusion, hors-ligne, multi-appareils, déconnexion et effacement testés avec succès par l'utilisateur.
-> - Le code reste couvert par les tests automatisés : **11 tests unitaires Node**, **14 suites E2E Phase 1** (mode démo forcé par interception) et **17 suites E2E Phase 3** avec un **backend Firebase simulé** (`tests/mock_firebase_backend.js`) — aucun réseau Firebase dans les tests automatisés.
-> - **Limite restante** : les règles `firestore.rules` n'ont **pas été testées sur l'émulateur Firestore** (Java et Firebase CLI ne sont pas installés dans l'environnement de développement actuel) et il n'existe pas de suite E2E automatisée contre le projet réel.
+> - La **Phase 4** (administration partagée du catalogue via `catalog_overrides`, réservée au custom claim `admin`) est **implémentée et validée en simulé** : 16 suites E2E (`tests/e2e_phase4.py`, backend Firestore simulé) + 14 tests unitaires (`tests/unit_phase4_admin_remote.test.mjs`), non-régression Phase 1 (14/14) et Phase 3 (17/17). **Aucune écriture `catalog_overrides` n'a encore été faite sur le projet réel** : la validation réelle (§6 bis) reste à faire.
+> - Le code reste couvert par les tests automatisés : **25 tests unitaires Node**, **14 suites E2E Phase 1** (mode démo forcé par interception), **17 suites E2E Phase 3** et **16 suites E2E Phase 4** avec un **backend Firebase simulé** (`tests/mock_firebase_backend.js`) — aucun réseau Firebase dans les tests automatisés.
+> - **Limite restante** : les règles `firestore.rules` n'ont **pas été testées sur l'émulateur Firestore** (Java et Firebase CLI ne sont pas installés dans l'environnement de développement actuel) et il n'existe pas de suite E2E automatisée contre le projet réel. La version des règles **durcie en Phase 4** (validation stricte des surcharges) doit être **republiée** sur le projet réel (§5) — les règles Phase 3 actuellement publiées n'autorisent l'écriture `catalog_overrides` qu'aux admins **sans** valider le contenu des documents.
 > - Pour revenir au mode démonstration locale : passer `FIREBASE_CONFIG.enabled` à `false` dans `assets/js/config/firebase.config.js`.
 > - **Site en ligne** : <https://marvel-archive-app.netlify.app>, déployé automatiquement par Netlify à chaque push sur `main` du dépôt <https://github.com/DjoAHP/marvel-archive>. **À faire** : ajouter `marvel-archive-app.netlify.app` dans *Authentication → Settings → Authorized domains* pour autoriser la connexion Google sur ce domaine (la validation réelle a été faite sur `localhost`).
 >
-> Ce guide décrit la procédure complète pour configurer un projet Firebase, déployer les règles et refaire la validation réelle.
+> Ce guide décrit la procédure complète pour configurer un projet Firebase, déployer les règles, obtenir le claim admin et faire la validation réelle (Phases 3 et 4).
 
 ---
 
@@ -23,9 +24,10 @@
 | `assets/js/services/session.service.js` | Cycle de vie de la session : restauration, cache local par uid, abonnement temps réel `onSnapshot`, migration, écritures optimistes, effacement, connectivité. |
 | `assets/js/data/personal.merge.js` | Fusion pure album par album (`mergePersonal`) : `updated_at` le plus récent gagne, égalité → cloud. |
 | `assets/js/data/personal.remote.js` | Cache local par compte (`personal:cache:<uid>`) et migration invité → cloud (`migrateGuestToCloud`, vide l'invité seulement après succès complet). |
-| `firestore.rules` | Règles de sécurité : catalogue public, overrides admin par custom claim, données personnelles par propriétaire, validation des statuts et des dates `Timestamp`. **Publiées sur le projet réel via la console ; non testées sur émulateur.** |
+| `firestore.rules` | Règles de sécurité : lecture publique et écriture admin validée pour `catalog_overrides` (durcies en Phase 4 : `kind`, ids, bornes de chaînes/listes, fiche `comic` complète ou `null`, couverture ≤ 600 000 caractères, `updated_by` = requérant), données personnelles par propriétaire avec invariants de statuts et `Timestamp`. **Version Phase 3 publiée sur le projet réel via la console ; version durcie Phase 4 à republier ; non testées sur émulateur.** |
 | `firebase.json`, `firestore.indexes.json` | Déclaration Firestore (règles + index) et Hosting statique alternatif à Netlify. |
-| `tests/mock_firebase_backend.js`, `tests/e2e_phase3.py` | Backend Firebase simulé + 17 suites E2E Phase 3 (aucun accès réseau Firebase). |
+| `assets/js/data/admin.remote.js`, `assets/js/services/catalog-sync.service.js`, `assets/js/pages/admin-shared.page.js`, `assets/js/components/admin-form.js` | **Phase 4** : helpers partagés (normalisation, tailles, états, erreurs), abonnement public temps réel à `catalog_overrides`, écran d'administration partagée, formulaire album (modes local/partagé). |
+| `tests/mock_firebase_backend.js`, `tests/e2e_phase3.py`, `tests/e2e_phase4.py` | Backend Firebase simulé (personnel **et** catalogue : surcharges, file hors-ligne, claim admin, erreurs) + 17 suites E2E Phase 3 et 16 suites E2E Phase 4 (aucun accès réseau Firebase). |
 
 Comportement avec `enabled: true` **avant** de renseigner la config : l'application affiche « Configuration Firebase incomplète », reste en invité local, désactive le bouton de connexion et masque l'administration. Aucune fausse connexion.
 
@@ -72,9 +74,9 @@ Le dépôt est actuellement configuré avec `enabled: true` et la configuration 
 
 ---
 
-## 4. Custom claim administrateur (pour la Phase 4)
+## 4. Custom claim administrateur (Phase 4)
 
-L'écriture partagée du catalogue dans Firestore (`catalog_overrides`) et l'administration en production reposeront sur un **custom claim** `admin: true`, défini uniquement côté serveur. En Phase 3, même avec ce claim, l'administration partagée n'est pas encore proposée : la navigation « Administration » est masquée et `#/admin` affiche un écran « Administration partagée — Phase 4 ».
+L'écriture partagée du catalogue dans Firestore (`catalog_overrides`) et l'accès à l'écran d'administration reposent sur un **custom claim** `admin: true`, défini uniquement côté serveur. Côté application, un compte avec ce claim voit l'entrée « Administration » dans la navigation et l'écran « Administration partagée » sur `#/admin` ; un compte sans claim (ou un invité) voit un écran d'accès restreint explicite. La sécurité réelle est enforced par les règles Firestore — la garde client n'est qu'une défense en profondeur.
 
 Exemple de script d'administration (à exécuter **hors application**, avec un compte de service téléchargé depuis la console → *Paramètres du projet → Comptes de service* → *Générer une nouvelle clé privée*) :
 
@@ -141,7 +143,13 @@ firebase deploy --only hosting
 
 ### Ce que vérifient les règles (`firestore.rules`)
 
-- `catalog_overrides/{comicId}` : lecture publique ; création / mise à jour / suppression réservées au custom claim `admin == true`.
+- `catalog_overrides/{comicId}` (durcies en Phase 4) : lecture publique ; création / mise à jour / suppression réservées au custom claim `admin == true` **avec validation stricte du document** :
+  - `id` = id du document, slug ASCII minuscules/traits d'union ≤ 48 caractères (suffixe `-2`, `-3`… autorisé) ;
+  - `kind` ∈ `created | updated | deleted` ; `comic` complet et valide ou `null` (tombstone) ;
+  - fiche validée : types (`title_fr` ≤ 200, `title_original`/`summary`/`impact`/`notes` bornés, listes `author`/`artist`/`issues` ≤ 30 entrées bornées, `original_year` entier 1900–2035, `importance`/`edition_type`/`data_status` dans leurs enums, `reading_order` entier ou `null`, booléens `in_reading_path`, listes d'ids `collects_ids`/`duplicates`/`categories`) ;
+  - `cover` : vide, URL `https`/relative, ou data URL `data:image/(png|jpeg|webp|gif);base64,` de **≤ 600 000 caractères** ;
+  - `updated_at` de type `timestamp` ; `updated_by` **égal à l'uid du requérant** ; `updated_by_name` ≤ 80 caractères ;
+  - clés strictes : aucun champ hors schéma.
 - `users/{uid}` : lisible et modifiable uniquement par le propriétaire ; clés strictes `displayName`, `email`, `createdAt`, `updatedAt` ; `createdAt` et `updatedAt` doivent être des `timestamp` ; `createdAt` immuable en mise à jour ; suppression interdite.
 - `users/{uid}/personal/{comicId}` : propriétaire uniquement ; clés strictes `status`, `owned_at`, `read_at`, `updated_at`, `note?` :
   - `status` ∈ `to_buy | owned | read` ;
@@ -153,7 +161,9 @@ firebase deploy --only hosting
 - `users/{uid}/settings/{settingId}` : propriétaire uniquement (non utilisé en Phase 3).
 - Tout le reste : refus par défaut.
 
-> **Statut des règles au 19/12/2026** : ces règles ont été **publiées sur le projet réel via la console** et validées par l'usage (écriture/lecture propriétaire, migration, effacement). Elles n'ont **pas** été testées sur l'émulateur Firestore. Des tests automatisés de règles (Firebase Emulator Suite, `@firebase/rules-unit-testing`) couvrant anonyme, utilisateur A, utilisateur B et admin restent à ajouter en Phase 5.
+> **Statut des règles au 19/12/2026** : la version **Phase 3** a été **publiée sur le projet réel via la console** et validée par l'usage (écriture/lecture propriétaire, migration, effacement). La version **durcie Phase 4** (validation des surcharges) doit être **republiée** via l'option A ou B ci-dessus avant la validation réelle de l'administration partagée. Les règles n'ont **pas** été testées sur l'émulateur Firestore. Des tests automatisés de règles (Firebase Emulator Suite, `@firebase/rules-unit-testing`) couvrant anonyme, utilisateur A, utilisateur B et admin restent à ajouter en Phase 5.
+>
+> ⚠️ **Point d'attention** : une règle invalide (syntaxe ou logique) peut bloquer **toutes** les écritures du projet. Publier d'abord les règles durcies, puis faire immédiatement le test d'écriture Phase 3 (modifier un statut personnel) **et** le test Phase 4 (créer un album partagé) pour confirmer que rien n'est cassé ; en cas de problème, remettre la version précédente depuis l'historique de la console.
 
 ---
 
@@ -182,7 +192,26 @@ En cas de problème, la console du navigateur (F12) affiche les codes d'erreur F
 
 ---
 
-## 7. Modèle Firestore Phase 3
+## 6 bis. Checklist de validation réelle — Phase 4 (administration partagée)
+
+> **À faire.** Après avoir republié les règles durcies (§5) et défini le custom claim `admin: true` (§4) sur votre compte.
+
+1. Recharger l'application connectée : l'entrée « Administration » apparaît dans la navigation, `#/admin` affiche « Administration partagée — Cloud Firestore » avec votre identité et le badge « Surcharges synchronisées ».
+2. Ajouter un album (titre, année, collection, couverture) : le badge passe brièvement par la synchronisation puis revient ; l'album apparaît dans le tableau avec le badge « Ajout partagé », vos nom et date. Vérifier le document `catalog_overrides/<id>` dans la console Firestore (`kind: created`, `updated_by` = votre uid, `updated_at` timestamp).
+3. **Visiteur** (navigation privée ou autre appareil, sans compte) : l'album ajouté est visible **sans rechargement** dans la collection et sa fiche (badge `PARTAGÉ`, encart « Album ajouté par un administrateur »).
+4. Modifier une fiche de base (titre, résumé) : la modification est visible pour le visiteur, avec badge « Modifié » et métadonnées dans le tableau admin.
+5. Masquer un album de base : tombstone `kind: deleted` dans Firestore, album absent pour le visiteur ; bascule « Afficher les albums masqués (1) » côté admin ; restaurer → document supprimé, album de retour pour tous.
+6. Supprimer l'album ajouté : document retiré de Firestore ; **le statut personnel d'un lecteur qui l'avait marqué reste intact** (orphelin conservé) — vérifier `users/{uid}/personal` inchangé.
+7. **Réinitialisation** : créer 2–3 surcharges, puis « Réinitialiser les surcharges » → saisir `RÉINITIALISER` → collection `catalog_overrides` vide dans la console, catalogue JSON de base restauré pour tous les visiteurs.
+8. **Refus sans droit** : se connecter avec un second compte Google **sans claim** → `#/admin` affiche « Accès restreint » ; toute tentative d'écriture directe via la console Firestore en tant que non-admin est refusée (règles).
+9. **Hors-ligne** (admin) : couper le réseau, ajouter un album (toast « Hors-ligne : modification en attente… », badge « Hors ligne — surcharges en cache », bouton de reset désactivé), rétablir le réseau → écriture confirmée, badge « Surcharges synchronisées », document présent dans la console.
+10. **Rejet au retour réseau** (optionnel, avancé) : hors-ligne, soumettre un ajout, puis retirer le claim `admin` depuis un script admin **avant** de rétablir le réseau → l'écriture est rejetée, toast « Droits administrateur requis », retour au catalogue serveur (rollback visible).
+11. Vérifier les limites : tenter un ajout avec une image > 420 Ko → refus client, aucun document créé dans Firestore.
+12. Reconfirmer la Phase 3 : modifier un statut personnel et se déconnecter/reconnecter (les règles durcies ne doivent rien casser).
+
+---
+
+## 7. Modèle Firestore Phases 3 & 4
 
 ```text
 users/{uid}
@@ -198,8 +227,20 @@ users/{uid}/personal/{comicId}
   }
 
 users/{uid}/settings/preferences                     // réservé (non utilisé en Phase 3)
-catalog_overrides/{comicId}                          // Phase 4 (non utilisé en Phase 3)
+
+catalog_overrides/{comicId}                          // Phase 4 : surcharges partagées du catalogue
+  {
+    id: string,                                      // = comicId (slug ≤ 48 + suffixe éventuel)
+    kind: 'created' | 'updated' | 'deleted',
+    comic: object | null,                            // fiche complète (data_status 'shared' pour un ajout) ou null (tombstone)
+    updated_at: Timestamp,
+    updated_by: string,                              // uid admin (imposé par les règles)
+    updated_by_name: string                         // ≤ 80 caractères
+  }
 ```
+
+- Le catalogue de base reste un fichier JSON statique servi avec l'application ; les surcharges sont fusionnées côté client (`mergeCatalog`), dernier écrivain gagne, temps réel pour tous les visiteurs.
+- Limites applicatives : couverture ≤ 420 Ko bruts / data URL ≤ 600 000 caractères, document ≤ 900 Ko (contrôles client + règle serveur sur la couverture).
 
 - Le catalogue de base reste un fichier JSON statique servi avec l'application.
 - Côté client, les dates sont stockées en chaînes ISO dans `localStorage` ; la conversion ISO ↔ `Timestamp` Firestore est centralisée dans `assets/js/services/firebase.provider.js`.
@@ -222,32 +263,41 @@ catalog_overrides/{comicId}                          // Phase 4 (non utilisé en
 ## 9. Tests automatisés (sans projet Firebase réel)
 
 ```bash
-# Unitaires (fusion + états de synchro) — Node v18+
-node --test tests/unit_personal_merge.test.mjs
+# Unitaires (fusion + états de synchro Phase 3 ; normalisation/surcharges Phase 4) — Node v18+
+node --test tests/unit_personal_merge.test.mjs tests/unit_phase4_admin_remote.test.mjs
 
 # Non-régression Phase 1 (mode démo forcé par interception de firebase.config.js)
 python3 -u tests/e2e_phase1.py
 
 # Phase 3 avec backend Firebase simulé (fausse config + mock, aucun réseau Firebase)
 python3 -u tests/e2e_phase3.py
+
+# Phase 4 : administration partagée avec le même backend simulé
+python3 -u tests/e2e_phase4.py
 ```
 
-La suite `tests/e2e_phase3.py` couvre : config incomplète, SDK indisponible, invité et admin masquée, connexion popup (et admin claim ignoré), transitions de synchro, rechargement, mise à jour distante, migration cloud vide, fusion avec conflits, échec partiel de migration, erreur d'écriture, hors-ligne / retour réseau, déconnexion, effacement (invité, compte, échec), popup bloquée → redirection, popup fermée, domaine non autorisé et mobile 390 px.
+La suite `tests/e2e_phase3.py` couvre : config incomplète, SDK indisponible, invité et écran partagé, connexion popup (claim admin), transitions de synchro, rechargement, mise à jour distante, migration cloud vide, fusion avec conflits, échec partiel de migration, erreur d'écriture, hors-ligne / retour réseau, déconnexion, effacement (invité, compte, échec), popup bloquée → redirection, popup fermée, domaine non autorisé et mobile 390 px.
 
-Les tests `tests/e2e_phase1.py` forcent `FIREBASE_CONFIG.enabled = false` par interception, même si le dépôt est configuré sur un projet réel. Les tests unitaires vérifient l'état de synchronisation par défaut selon `FIREBASE_CONFIG.enabled`.
+La suite `tests/e2e_phase4.py` couvre : accès invité/non-admin, chargement admin (surcharges locales ignorées), création partagée, modification de base + temps réel visiteur + restauration, masquage + albums masqués, suppression d'un ajout partagé (statuts orphelins intacts), reset renforcé (succès, échec partiel, reprise), validation et limites de taille, refus d'écriture et claim perdu, hors-ligne puis reconnexion, rejet au retour réseau (rollback), lecture refusée + réessayer, temps réel multi-admin, visiteur public (dont premier chargement hors-ligne) et mobile 390 px. Elle rejoue aussi les suites Phase 1 et Phase 3 en non-régression (ignorable avec `SKIP_REGRESSION=1`).
 
-Ces tests automatisés valident le **comportement applicatif** contre un modèle simulé du backend. La validation avec le vrai projet Firebase a été faite **manuellement** (voir §6) ; il n'existe pas de suite E2E automatisée contre le projet réel.
+Les tests `tests/e2e_phase1.py` forcent `FIREBASE_CONFIG.enabled = false` par interception, même si le dépôt est configuré sur un projet réel. Les tests unitaires vérifient l'état de synchronisation par défaut selon `FIREBASE_CONFIG.enabled` et, pour la Phase 4, la normalisation des documents, les bornes de taille, les états dérivés du catalogue et la traduction des erreurs.
+
+Ces tests automatisés valident le **comportement applicatif** contre un modèle simulé du backend — **pas les règles Firestore** (aucun émulateur). La validation Phase 3 avec le vrai projet Firebase a été faite **manuellement** (voir §6) ; la validation réelle Phase 4 est décrite en §6 bis.
 
 ---
 
 ## 10. Travaux restants après la validation réelle
 
-### Phase 4 — Administration partagée
+### Phase 4 — Administration partagée (implémentée, validation réelle à faire)
 
-- [ ] Écran d'administration connecté à `catalog_overrides` (lecture publique, écriture admin via custom claim).
-- [ ] Guard admin côté client à partir du claim (déjà exposé par `authService`) **et** côté règles (déjà fournies).
-- [ ] Journal d'audit optionnel (qui a modifié quoi).
-- [ ] Couvertures : décider entre data URL (simple mais lourde) et Firebase Storage / Cloudinary.
+- [x] Écran d'administration connecté à `catalog_overrides` (lecture publique, écriture admin via custom claim) — **implémenté et testé en simulé** (16/16 suites E2E + 14 tests unitaires).
+- [x] Guard admin côté client à partir du claim (`canAccessAdmin`) **et** côté règles (durcies : validation stricte des documents).
+- [x] Traçabilité par surcharge : `updated_at`, `updated_by`, `updated_by_name` affichés (pas de journal d'audit complet — choix assumé).
+- [ ] **Republier les règles `firestore.rules` durcies** sur le projet réel (§5) — les règles Phase 3 publiées ne valident pas les documents.
+- [ ] **Définir le custom claim `admin: true`** sur le compte administrateur (§4) puis recharger la session.
+- [ ] **Ajouter `marvel-archive-app.netlify.app`** dans *Authentication → Settings → Authorized domains* (également requis pour la Phase 3 en ligne).
+- [ ] **Validation réelle Phase 4** : suivre la checklist §6 bis (écriture partagée, lecture visiteur, restauration, reset, refus sans droit, hors-ligne, rejet).
+- [ ] Couvertures : décider entre data URL (simple mais lourde — limites 420 Ko / 600 000 caractères appliquées) et Firebase Storage / Cloudinary.
 
 ### Phase 5 — Industrialisation
 
