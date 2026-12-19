@@ -64,10 +64,100 @@ service cloud.firestore {
     // --- Catalogue : surcharges d'administration --------------------------
     // Lecture publique (le catalogue reste consultable sans compte).
     // Écriture réservée aux administrateurs (custom claim `admin`).
+    //
+    // Modèle : catalog_overrides/{comicId} = {
+    //   id, kind: 'created'|'updated'|'deleted', comic (fiche complète ou null),
+    //   updated_at: Timestamp, updated_by: request.auth.uid, updated_by_name
+    // }
+
+    function isValidOverrideId(comicId) {
+      return comicId.matches('^[a-z0-9][a-z0-9-]{0,79}$');
+    }
+
+    function isBoundedString(value, minSize, maxSize) {
+      return value is string && value.size() >= minSize && value.size() <= maxSize;
+    }
+
+    function isBoundedList(value, minItems, maxItems, maxChars) {
+      return value is list
+        && value.size() >= minItems
+        && value.size() <= maxItems
+        && value.join('').size() <= maxChars;
+    }
+
+    // Couvertures : vide, data URL (plafonnée à 600 000 caractères) ou chemin/URL.
+    function isValidCover(cover) {
+      return cover == ''
+        || (cover is string
+          && cover.size() <= 600000
+          && cover.matches('^(data:image/|\\./|/|assets/|https?://).*'));
+    }
+
+    function isValidComic(comic, comicId) {
+      return comic is map
+        && comic.keys().hasOnly([
+          'id', 'title_fr', 'title_original', 'cover_title', 'cover_subtitle',
+          'cover_template', 'author', 'artist', 'original_year', 'publisher_fr',
+          'french_collection', 'cover', 'issues', 'episode_count', 'summary',
+          'impact', 'importance', 'categories', 'reading_order', 'in_reading_path',
+          'era', 'edition_type', 'collects_ids', 'duplicates', 'notes', 'data_status'
+        ])
+        && comic.keys().hasAll([
+          'id', 'title_fr', 'title_original', 'cover_title', 'cover_subtitle',
+          'cover_template', 'author', 'artist', 'original_year', 'publisher_fr',
+          'french_collection', 'cover', 'issues', 'episode_count', 'summary',
+          'impact', 'importance', 'categories', 'reading_order', 'in_reading_path',
+          'era', 'edition_type', 'collects_ids', 'duplicates', 'notes', 'data_status'
+        ])
+        && comic.id == comicId
+        && isBoundedString(comic.title_fr, 1, 200)
+        && isBoundedString(comic.title_original, 0, 300)
+        && isBoundedString(comic.cover_title, 0, 120)
+        && isBoundedString(comic.cover_subtitle, 0, 160)
+        && comic.cover_template in ['', 'orbit', 'rays', 'columns', 'halftone', 'split', 'grid']
+        && isBoundedList(comic.author, 0, 20, 2200)
+        && isBoundedList(comic.artist, 0, 20, 2200)
+        && comic.original_year is int
+        && comic.original_year >= 1900 && comic.original_year <= 2100
+        && isBoundedString(comic.publisher_fr, 0, 120)
+        && isBoundedString(comic.french_collection, 0, 120)
+        && isValidCover(comic.cover)
+        && isBoundedList(comic.issues, 0, 200, 20000)
+        && (comic.episode_count == null
+          || (comic.episode_count is int && comic.episode_count >= 0 && comic.episode_count <= 10000))
+        && isBoundedString(comic.summary, 0, 3000)
+        && isBoundedString(comic.impact, 0, 3000)
+        && comic.importance in ['essential', 'high', 'medium', 'low']
+        && isBoundedList(comic.categories, 1, 20, 800)
+        && (comic.reading_order == null
+          || (comic.reading_order is int && comic.reading_order >= 0 && comic.reading_order <= 100000))
+        && comic.in_reading_path is bool
+        && (comic.era == null || isBoundedString(comic.era, 0, 40))
+        && comic.edition_type in ['original_arc', 'event', 'classic', 'one_shot', 'french_edition']
+        && isBoundedList(comic.collects_ids, 0, 50, 4000)
+        && isBoundedList(comic.duplicates, 0, 50, 4000)
+        && isBoundedString(comic.notes, 0, 3000)
+        && comic.data_status in ['demo', 'local', 'verified', 'shared'];
+    }
+
+    function isValidOverride(data, comicId) {
+      return data.keys().hasOnly(['id', 'kind', 'comic', 'updated_at', 'updated_by', 'updated_by_name'])
+        && data.keys().hasAll(['id', 'kind', 'comic', 'updated_at', 'updated_by', 'updated_by_name'])
+        && data.id == comicId
+        && data.kind in ['created', 'updated', 'deleted']
+        && data.updated_at is timestamp
+        && data.updated_by == request.auth.uid
+        && isBoundedString(data.updated_by_name, 0, 80)
+        && (data.kind == 'deleted'
+          ? data.comic == null
+          : isValidComic(data.comic, comicId));
+    }
+
     match /catalog_overrides/{comicId} {
       allow read: if true;
       allow create, update: if isAdmin()
-        && request.resource.data.id == comicId;
+        && isValidOverrideId(comicId)
+        && isValidOverride(request.resource.data, comicId);
       allow delete: if isAdmin();
     }
 
