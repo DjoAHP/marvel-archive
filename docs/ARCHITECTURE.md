@@ -279,6 +279,7 @@ Le routeur découpe aussi d'éventuels paramètres de requête (`?clé=valeur`).
   - `users/{uid}/settings/{settingId}` : propriétaire uniquement ; refus par défaut.
 - **État réel** : ces règles ont été **publiées sur le projet réel via la console** (validées par l'usage propriétaire) et `firebase.json` n'a pas été utilisé pour un déploiement CLI. Les règles n'ont **pas** été testées sur émulateur ; la procédure de validation et les tests restants sont décrits dans `docs/FIREBASE-SETUP.md`.
 - **Honnêteté de synchronisation** : `synced` exige `online !== false`, `fromCache === false`, `hasPendingWrites === false` et aucune erreur en attente ; un échec d'écriture laisse le cache local intact et affiche l'erreur.
+- **Déploiement** : le dépôt GitHub [`DjoAHP/marvel-archive`](https://github.com/DjoAHP/marvel-archive) est relié au site Netlify [`marvel-archive-app`](https://marvel-archive-app.netlify.app) (déploiement continu sur push `main`, clé de déploiement en lecture seule et webhook GitHub). `netlify.toml` publie la racine (`publish = "."`) sans build ; le routage par hash ne demande aucune réécriture. Le domaine Netlify doit être ajouté aux *Authorized domains* Firebase pour la connexion Google.
 
 ---
 

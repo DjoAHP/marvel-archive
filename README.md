@@ -5,6 +5,8 @@
 **Phase 3 livrée et validée en réel : Firebase Authentication (Google) + synchronisation Cloud Firestore de la progression personnelle**, avec migration/fusion invité → compte, mode hors-ligne et états de synchronisation honnêtes. La configuration Web réelle est renseignée dans `firebase.config.js` avec `enabled: true` ; passer `enabled` à `false` restaure le mode démonstration locale.
 Aucun framework, aucun build : HTML5, CSS3 et JavaScript Vanilla (modules ES natifs).
 
+**En ligne :** <https://marvel-archive-app.netlify.app> · **Dépôt :** <https://github.com/DjoAHP/marvel-archive> — déploiement continu Netlify à chaque push sur `main`.
+
 > **Statut vérifié de la Phase 3** : le code est couvert par des tests automatisés avec un **backend Firebase simulé** (17 suites E2E + 11 tests unitaires Node) et la non-régression Phase 1 (14/14). La **validation réelle a été effectuée manuellement par l'utilisateur le 19/12/2026** sur son projet Firebase : connexion Google, règles `firestore.rules` publiées, écriture/lecture Firestore, persistance au rechargement, migration invité → compte, fusion, hors-ligne, multi-appareils, déconnexion et effacement. Les tests automatisés des règles sur émulateur restent en Phase 5 ([`docs/FIREBASE-SETUP.md`](docs/FIREBASE-SETUP.md)).
 
 ---
@@ -20,6 +22,7 @@ L'application est une PWA statique : catalogue éditorial JSON consultable **san
 | Recherche globale (raccourcis `/` et `Ctrl/Cmd + K`) | ✅ Livrée |
 | Administration locale (ajout, édition, suppression, couverture, reset) — mode démo uniquement | ✅ Livrée |
 | PWA (manifest, icônes, service worker, hors-ligne) | ✅ Livrée et testée en navigateur |
+| Hébergement GitHub → Netlify (déploiement continu sur `main`) | ✅ Configuré et validé (déploiement automatique au push) |
 | Phase 1 — non-régression en mode démo (`enabled: false`) | ✅ 14/14 suites |
 | Phase 3 — Auth Google + synchro Firestore + migration/fusion | ✅ **Validée en réel** (manuelle) + testée en simulé (17/17) |
 | Règles Firestore (`firestore.rules`) | ✅ Publiées sur le projet réel — ⚠️ tests automatisés sur émulateur à faire (Phase 5) |
@@ -69,7 +72,9 @@ python3 -m http.server 4173 --bind 127.0.0.1
 
 Ouvrir ensuite : <http://127.0.0.1:4173/>
 
-> Sur Netlify, publiez simplement ce dossier tel quel : `netlify.toml` est déjà configuré (`publish = "."`, aucune commande de build). L'application utilise un routage par hash (`#/...`) : aucune règle de réécriture n'est nécessaire.
+> **Déploiement Netlify (déjà configuré)** : le dépôt GitHub [`DjoAHP/marvel-archive`](https://github.com/DjoAHP/marvel-archive) est relié au site Netlify [`marvel-archive-app`](https://marvel-archive-app.netlify.app) (`publish = "."`, aucune commande de build). Chaque push sur `main` déclenche automatiquement un nouveau déploiement. Le routage par hash (`#/...`) ne nécessite aucune règle de réécriture.
+>
+> **Prérequis Firebase en ligne** : ajouter `marvel-archive-app.netlify.app` dans *Firebase Authentication → Settings → Authorized domains* pour que la connexion Google fonctionne sur le domaine Netlify (en plus de `localhost`).
 
 ### Configuration
 
@@ -172,7 +177,7 @@ Aucune couverture officielle n'est embarquée : les visuels sont générés en S
 ## Limites assumées
 
 - **Validation réelle manuelle, pas encore automatisée** : la Phase 3 a été validée en réel par l'utilisateur (Google, Firestore, règles publiées, migration, hors-ligne, multi-appareils, déconnexion, effacement). Aucune suite E2E automatisée ne tourne contre le projet réel, et les règles n'ont pas été testées sur l'émulateur Firestore.
-- **Déploiement en ligne** : non inclus dans cette validation ; pour un accès multi-appareils via Internet, déployer sur Netlify et ajouter le domaine dans *Authentication → Settings → Authorized domains*.
+- **Hébergement Netlify** : le site est relié au dépôt GitHub avec déploiement continu sur `main`. La connexion Google sur le domaine Netlify exige d'ajouter `marvel-archive-app.netlify.app` dans *Firebase Authentication → Settings → Authorized domains* (réglage console Firebase, hors dépôt). Le service worker et le mode hors-ligne en HTTPS réel sur Netlify restent à vérifier.
 - **Administration locale uniquement** : en mode démo, le CRUD sur le catalogue reste local (`localStorage`). En mode Firebase, l'administration partagée Firestore (`catalog_overrides`) arrive en Phase 4.
 - **Données éditoriales non vérifiées** : Phase 2 dédiée.
 - **Couvertures** : générées procéduralement ; Firebase Storage / Cloudinary non branché.

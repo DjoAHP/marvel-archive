@@ -40,7 +40,7 @@ Comportement avec `enabled: true` **avant** de renseigner la config : l'applicat
 
 > La configuration Web Firebase est **publique** par nature : elle identifie le projet, elle ne donne aucun droit. La sécurité vient des règles Firestore et des règles d'authentification. **Ne jamais** mettre de clé privée ou de compte de service dans le frontend.
 
-6. **Authentication → Settings → Authorized domains** : vérifier que `localhost` y est, et ajouter votre domaine Netlify (ex. `votre-site.netlify.app`) ou votre domaine personnalisé. Sans cela, Google refusera la connexion (`auth/unauthorized-domain`).
+6. **Authentication → Settings → Authorized domains** : vérifier que `localhost` y est, et ajouter le domaine Netlify du projet : `marvel-archive-app.netlify.app` (ou votre domaine personnalisé). Sans cela, Google refusera la connexion en ligne (`auth/unauthorized-domain`) ; `localhost` ne suffit pas pour le site déployé.
 
 ---
 
@@ -253,4 +253,5 @@ Ces tests automatisés valident le **comportement applicatif** contre un modèle
 - [ ] Tests des règles avec l'émulateur (`firebase-tools` + Java + `@firebase/rules-unit-testing`).
 - [ ] Tests E2E avec un compte Firebase de test réel.
 - [ ] Monitoring (budget Firestore, quotas, erreurs).
-- [ ] Vérification HTTPS/PWA sur le domaine déployé.
+- [ ] Ajouter `marvel-archive-app.netlify.app` dans **Firebase Authentication → Settings → Authorized domains**, puis vérifier la connexion Google sur le site déployé.
+- [ ] Vérification HTTPS/PWA sur le domaine déployé (`https://marvel-archive-app.netlify.app`).
