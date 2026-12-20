@@ -251,3 +251,112 @@ test('catalog_overrides : couverture data URL de 600000 caractères acceptée', 
     )
   );
 });
+
+// --- 5.5 Espace personnel -----------------------------------------------------
+
+function makePersonal(overrides = {}) {
+  return {
+    status: 'to_buy',
+    owned_at: null,
+    read_at: null,
+    updated_at: NOW(),
+    ...overrides,
+  };
+}
+
+test('espace personnel : le propriétaire crée to_buy, owned, read, note et supprime', async () => {
+  const ctx = user('alice');
+  const ts = NOW();
+  await assertSucceeds(setDoc(doc(db(ctx), 'users', 'alice', 'personal', 'to-buy'), makePersonal()));
+  await assertSucceeds(
+    setDoc(doc(db(ctx), 'users', 'alice', 'personal', 'owned'), makePersonal({ status: 'owned', owned_at: ts }))
+  );
+  await assertSucceeds(
+    setDoc(
+      doc(db(ctx), 'users', 'alice', 'personal', 'read'),
+      makePersonal({ status: 'read', owned_at: ts, read_at: ts })
+    )
+  );
+  await assertSucceeds(
+    setDoc(doc(db(ctx), 'users', 'alice', 'personal', 'note'), makePersonal({ note: 'À relire' }))
+  );
+  await assertSucceeds(deleteDoc(doc(db(ctx), 'users', 'alice', 'personal', 'to-buy')));
+});
+
+test('espace personnel : invariants de statuts refusés', async () => {
+  const ctx = user('alice');
+  const ts = NOW();
+  const missingUpdatedAt = makePersonal();
+  delete missingUpdatedAt.updated_at;
+
+  const cases = [
+    ['statut invalide', makePersonal({ status: 'wishlist' })],
+    ['read sans owned_at', makePersonal({ status: 'read', owned_at: null, read_at: ts })],
+    ['owned avec read_at', makePersonal({ status: 'owned', owned_at: ts, read_at: ts })],
+    ['to_buy avec owned_at', makePersonal({ status: 'to_buy', owned_at: ts })],
+    ['updated_at manquant', missingUpdatedAt],
+    ['updated_at non timestamp', makePersonal({ updated_at: 'hier' })],
+    ['owned_at non timestamp', makePersonal({ status: 'owned', owned_at: 'hier' })],
+    ['note vide', makePersonal({ note: '' })],
+    ['note > 1000', makePersonal({ note: 'x'.repeat(1001) })],
+    ['champ supplémentaire', { ...makePersonal(), extra: true }],
+  ];
+
+  for (const [label, data] of cases) {
+    try {
+      await assertFails(setDoc(doc(db(ctx), 'users', 'alice', 'personal', 'album-test'), data));
+    } catch (error) {
+      throw new Error(`Cas attendu en échec mais accepté : ${label} — ${error.message}`);
+    }
+  }
+});
+
+test('espace personnel : autre utilisateur et anonyme refusés', async () => {
+  await seed(['users', 'alice', 'personal', 'album-test'], makePersonal());
+  const bob = user('bob');
+  await assertFails(getDoc(doc(db(bob), 'users', 'alice', 'personal', 'album-test')));
+  await assertFails(setDoc(doc(db(bob), 'users', 'alice', 'personal', 'album-test'), makePersonal()));
+  await assertFails(deleteDoc(doc(db(bob), 'users', 'alice', 'personal', 'album-test')));
+  const anonymous = anon();
+  await assertFails(getDoc(doc(db(anonymous), 'users', 'alice', 'personal', 'album-test')));
+  await assertFails(setDoc(doc(db(anonymous), 'users', 'alice', 'personal', 'album-test'), makePersonal()));
+});
+
+test('espace personnel : un admin ne peut pas lire ni écrire chez un autre utilisateur', async () => {
+  await seed(['users', 'alice', 'personal', 'album-test'], makePersonal());
+  const ctx = admin();
+  await assertFails(getDoc(doc(db(ctx), 'users', 'alice', 'personal', 'album-test')));
+  await assertFails(setDoc(doc(db(ctx), 'users', 'alice', 'personal', 'album-test'), makePersonal()));
+});
+
+// --- 5.6 Profil utilisateur ---------------------------------------------------
+
+test('profil : propriétaire crée/mut et createdAt immuable ; delete et tiers refusés', async () => {
+  const ctx = user('alice');
+  const ts = NOW();
+  const profile = { displayName: 'Alice', email: 'alice@example.com', createdAt: ts, updatedAt: ts };
+  const ref = doc(db(ctx), 'users', 'alice');
+  await assertSucceeds(setDoc(ref, profile));
+  await assertSucceeds(setDoc(ref, { ...profile, displayName: 'Alice B', updatedAt: NOW() }));
+  // Date volontairement distincte : deux NOW() consécutifs peuvent tomber dans la même milliseconde.
+  const otherTs = Timestamp.fromDate(new Date(Date.now() + 60000));
+  await assertFails(setDoc(ref, { ...profile, createdAt: otherTs }));
+  await assertFails(deleteDoc(ref));
+  const bob = user('bob');
+  await assertFails(getDoc(doc(db(bob), 'users', 'alice')));
+  await assertFails(setDoc(doc(db(bob), 'users', 'alice'), profile));
+  await assertFails(setDoc(doc(db(anon()), 'users', 'alice'), profile));
+});
+
+// --- 5.7 Préférences ----------------------------------------------------------
+
+test('settings : propriétaire autorisé, autres et anonymes refusés', async () => {
+  const ctx = user('alice');
+  const ref = doc(db(ctx), 'users', 'alice', 'settings', 'preferences');
+  await assertSucceeds(setDoc(ref, { view: 'grid' }));
+  await assertSucceeds(getDoc(ref));
+  const bob = user('bob');
+  await assertFails(getDoc(doc(db(bob), 'users', 'alice', 'settings', 'preferences')));
+  await assertFails(setDoc(doc(db(bob), 'users', 'alice', 'settings', 'preferences'), { view: 'list' }));
+  await assertFails(getDoc(doc(db(anon()), 'users', 'alice', 'settings', 'preferences')));
+});
