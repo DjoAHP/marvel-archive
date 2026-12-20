@@ -29,7 +29,7 @@
 | Fichier | Nature | Rôle |
 |---|---|---|
 | `tests/rules/package.json` | Nouveau | Dépendances locales de test : `firebase-tools`, `@firebase/rules-unit-testing` ; scripts `test`. `private: true`. |
-| `tests/rules/rules.test.mjs` | Nouveau | Suite de tests (Node test runner + helpers officiels `assertSucceeds` / `assertFails`), chargée via `testEnv.loadFirestoreRules()` depuis `firestore.rules`. |
+| `tests/rules/rules.test.mjs` | Nouveau | Suite de tests (Node test runner + helpers officiels `assertSucceeds` / `assertFails`), règles chargées via `initializeTestEnvironment({ firestore: { rules } })` depuis le fichier `firestore.rules` du dépôt. |
 | `tests/rules/run.sh` | Nouveau | Lanceur : vérifie le JRE et les dépendances, exécute `firebase emulators:exec --only firestore --project demo-marvel-archive "node --test tests/rules/rules.test.mjs"`. |
 | `tests/rules/README.md` | Nouveau | Prérequis, commande, couverture, limites. |
 | `firebase.json` | Modifié | Ajout de `emulators.firestore` (`host: "127.0.0.1"`, `port: 8080`). Aucun impact sur `hosting` ni Netlify. |
@@ -53,7 +53,7 @@
 
 ## 5. Plan de tests (cas couverts)
 
-Tous les tests chargent `firestore.rules` via `loadFirestoreRules` et nettoient Firestore entre chaque cas (`clearFirestore`). Contextes : anonyme, `utilisateur A` sans claim, `utilisateur B` sans claim, `utilisateur avec admin: true`, `utilisateur avec admin: false`.
+Tous les tests chargent `firestore.rules` via l'option `rules` de `initializeTestEnvironment` et nettoient Firestore entre chaque cas (`clearFirestore`). Contextes : anonyme, `utilisateur A` sans claim, `utilisateur B` sans claim, `utilisateur avec admin: true`, `utilisateur avec admin: false`.
 
 ### 5.1 `catalog_overrides` — lecture
 
@@ -121,7 +121,7 @@ bash tests/rules/run.sh
   ├─ npx firebase emulators:exec --only firestore --project demo-marvel-archive \
   │      "node --test tests/rules/rules.test.mjs"
   │     ├─ démarre Firestore émulateur sur 127.0.0.1:8080
-  │     ├─ exécute la suite (loadFirestoreRules + clearFirestore par test)
+  │     ├─ exécute la suite (rules chargées par initializeTestEnvironment + clearFirestore par test)
   │     └─ arrête l'émulateur
   └─ code de sortie 0 / 1
 ```
