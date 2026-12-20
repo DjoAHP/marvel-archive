@@ -313,8 +313,9 @@ test('catalog_overrides : lecture publique autorisée pour tous', async () => {
 
 test('refus par défaut : chemin inconnu refusé pour tous, y compris admin', async () => {
   for (const ctx of [anon(), user('alice'), admin()]) {
-    await assertFails(setDoc(doc(db(ctx), 'autres', 'documents', 'x'), { a: 1 }));
-    await assertFails(getDoc(doc(db(ctx), 'autres', 'documents', 'x')));
+    // 4 segments : un chemin de document Firestore doit être pair.
+    await assertFails(setDoc(doc(db(ctx), 'autres', 'documents', 'x', 'y'), { a: 1 }));
+    await assertFails(getDoc(doc(db(ctx), 'autres', 'documents', 'x', 'y')));
   }
 });
 ```
