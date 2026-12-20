@@ -161,7 +161,7 @@ firebase deploy --only hosting
 - `users/{uid}/settings/{settingId}` : propriétaire uniquement (non utilisé en Phase 3).
 - Tout le reste : refus par défaut.
 
-> **Statut des règles au 20/12/2026** : la version **Phase 3** a été publiée sur le projet réel via la console et validée par l'usage (écriture/lecture propriétaire, migration, effacement). La version **durcie Phase 4** (validation des surcharges) a été **republiée par l'utilisateur le 20/12/2026** et validée par l'usage (administration fonctionnelle). Les règles n'ont **pas** été testées sur l'émulateur Firestore. Des tests automatisés de règles (Firebase Emulator Suite, `@firebase/rules-unit-testing`) couvrant anonyme, utilisateur A, utilisateur B et admin restent à ajouter en Phase 5.
+> **Statut des règles au 20/12/2026** : la version **Phase 3** a été publiée sur le projet réel via la console et validée par l'usage (écriture/lecture propriétaire, migration, effacement). La version **durcie Phase 4** (validation des surcharges) a été **republiée par l'utilisateur le 20/12/2026** et validée par l'usage (administration fonctionnelle). Elle est **couverte par la suite de tests sur émulateur `tests/rules/`** (16/16, `@firebase/rules-unit-testing`, projet factice `demo-marvel-archive`) : anonyme, utilisateur sans claim, `admin: false`, admin, validation stricte, espace personnel, profil, préférences et refus par défaut. L'émulateur valide la logique des règles ; il ne remplace pas un test sur le projet réel.
 >
 > ⚠️ **Point d'attention** : une règle invalide (syntaxe ou logique) peut bloquer **toutes** les écritures du projet. Publier d'abord les règles durcies, puis faire immédiatement le test d'écriture Phase 3 (modifier un statut personnel) **et** le test Phase 4 (créer un album partagé) pour confirmer que rien n'est cassé ; en cas de problème, remettre la version précédente depuis l'historique de la console.
 
@@ -266,6 +266,9 @@ catalog_overrides/{comicId}                          // Phase 4 : surcharges par
 # Unitaires (fusion + états de synchro Phase 3 ; normalisation/surcharges Phase 4) — Node v18+
 node --test tests/unit_personal_merge.test.mjs tests/unit_phase4_admin_remote.test.mjs
 
+# Règles Firestore sur l'émulateur local (JRE + dépendances tests/rules/ ; projet factice demo-marvel-archive)
+bash tests/rules/run.sh
+
 # Non-régression Phase 1 (mode démo forcé par interception de firebase.config.js)
 python3 -u tests/e2e_phase1.py
 
@@ -280,9 +283,11 @@ La suite `tests/e2e_phase3.py` couvre : config incomplète, SDK indisponible, in
 
 La suite `tests/e2e_phase4.py` couvre : accès invité/non-admin, chargement admin (surcharges locales ignorées), création partagée, modification de base + temps réel visiteur + restauration, masquage + albums masqués, suppression d'un ajout partagé (statuts orphelins intacts), reset renforcé (succès, échec partiel, reprise), validation et limites de taille, refus d'écriture et claim perdu, hors-ligne puis reconnexion, rejet au retour réseau (rollback), lecture refusée + réessayer, temps réel multi-admin, visiteur public (dont premier chargement hors-ligne) et mobile 390 px. Elle rejoue aussi les suites Phase 1 et Phase 3 en non-régression (ignorable avec `SKIP_REGRESSION=1`).
 
+La suite `tests/rules/` (16 tests, Node + `@firebase/rules-unit-testing`, exécutée par `bash tests/rules/run.sh` contre l'émulateur Firestore local et le projet factice `demo-marvel-archive`) couvre les **règles Firestore** elles-mêmes : lecture publique de `catalog_overrides`, écriture refusée pour anonyme / utilisateur sans claim / `admin: false`, écriture admin valide (création, modification, suppression, tombstone), validation stricte (ids, champs, bornes, couverture ≤ 600 000 caractères, `updated_by` = uid), espace personnel (propriétaire, invariants `to_buy`/`owned`/`read`, note, refus des autres et de l'admin), profil (`createdAt` immuable, suppression refusée), préférences et refus par défaut. Prérequis et limites : `tests/rules/README.md`.
+
 Les tests `tests/e2e_phase1.py` forcent `FIREBASE_CONFIG.enabled = false` par interception, même si le dépôt est configuré sur un projet réel. Les tests unitaires vérifient l'état de synchronisation par défaut selon `FIREBASE_CONFIG.enabled` et, pour la Phase 4, la normalisation des documents, les bornes de taille, les états dérivés du catalogue et la traduction des erreurs.
 
-Ces tests automatisés valident le **comportement applicatif** contre un modèle simulé du backend — **pas les règles Firestore** (aucun émulateur). La validation Phase 3 avec le vrai projet Firebase a été faite **manuellement** (voir §6) et la validation Phase 4 l'a été le 20/12/2026 (§6 bis) : règles durcies republiées, claim `admin: true` posé, administration accessible et fonctionnelle chez l'utilisateur. Les points détaillés de la checklist restent à confirmer ou à couvrir en Phase 5.
+Ces tests E2E valident le **comportement applicatif** contre un modèle simulé du backend ; les règles Firestore sont validées séparément par la suite émulateur `tests/rules/` (pas sur le projet réel). La validation Phase 3 avec le vrai projet Firebase a été faite **manuellement** (voir §6) et la validation Phase 4 l'a été le 20/12/2026 (§6 bis).
 
 ---
 

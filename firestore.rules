@@ -15,8 +15,10 @@ rules_version = '2';
 //   4. Les règles ne remplacent pas les invariants métier du client :
 //      elles les renforcent côté serveur (statuts autorisés, lu => possédé).
 //
-// DÉPLOIEMENT (à effectuer par l'utilisateur, non testé sur émulateur) :
-//   firebase deploy --only firestore:rules
+// TESTS (émulateur Firestore local, projet factice demo-marvel-archive) :
+//   bash tests/rules/run.sh
+// DÉPLOIEMENT (à effectuer par l'utilisateur via la console) :
+//   publier ce fichier dans Firestore → Règles (ou firebase deploy --only firestore:rules)
 // ============================================================================
 
 service cloud.firestore {
