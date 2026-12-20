@@ -770,4 +770,4 @@ Commit : `Add Phase 4 end-to-end tests and update Phase 3 expectations`.
 - [x] captures desktop/mobile Phase 4 générées (`tests/screenshots/e2e-phase4-*.png` : accès, admin, formulaire, fiche partagée, masqués, reset, mobile 390 px)
 - [x] docs (`README.md`, `ARCHITECTURE.md`, `DATA-MODEL.md`, `FIREBASE-SETUP.md`, spec) à jour : « implémenté, validé en simulé » puis **validé en réel le 20/12/2026** (accès administration confirmé)
 - [ ] commits poussés sur `main`, site Netlify en ligne en v0.4.0 (SW v8) — **Tâche 12**
-- [x] synthèse honnête : validé en simulé le 19/12/2026, puis validé en réel le 20/12/2026 (règles durcies republiées, claim admin via `set-admin.js`, accès administration confirmé) ; points détaillés §6 bis et domaine Netlify restant à confirmer — **Tâche 12**
+- [x] synthèse honnête : validé en simulé le 19/12/2026, puis validé en réel le 20/12/2026 (règles durcies republiées, claim admin via `set-admin.js`, domaine Netlify autorisé, 5 vérifications guidées §6 bis confirmées : visiteur, masquage/restauration, refus sans droit, hors-ligne, reset) ; points restants §6 bis et refus côté règles couverts en Phase 5 — **Tâche 12**
