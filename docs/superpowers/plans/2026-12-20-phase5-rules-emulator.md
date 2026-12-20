@@ -1178,7 +1178,7 @@ git commit -m "Close Phase 4 checklist and record Phase 5 results"
 
 **Files:** aucun fichier de code (vérifications uniquement).
 
-- [ ] **Step 1 : Relancer la suite des règles**
+- [x] **Step 1 : Relancer la suite des règles**
 
 ```bash
 bash tests/rules/run.sh 2>&1 | tail -8
@@ -1187,7 +1187,7 @@ echo "exit=${PIPESTATUS[0]}"
 
 Expected : `ℹ tests 16`, `ℹ pass 16`, `ℹ fail 0`, `exit=0`.
 
-- [ ] **Step 2 : Non-régression complète**
+- [x] **Step 2 : Non-régression complète**
 
 ```bash
 node --test tests/unit_personal_merge.test.mjs tests/unit_phase4_admin_remote.test.mjs 2>&1 | grep -E "^ℹ (tests|pass|fail)"
@@ -1198,7 +1198,7 @@ python3 -u tests/e2e_phase4.py 2>&1 | tail -3
 
 Expected : 25/25 unitaires ; Phase 1 `14/14` ; Phase 3 `17/17` ; Phase 4 `18/18` (si le serveur local ne tourne pas : le démarrer avec `nohup python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/opencode/marvel_http.log 2>&1 &`).
 
-- [ ] **Step 3 : Vérifier qu'aucun fichier applicatif n'a changé et que la syntaxe est intacte**
+- [x] **Step 3 : Vérifier qu'aucun fichier applicatif n'a changé et que la syntaxe est intacte**
 
 ```bash
 git diff --stat e651c31..HEAD -- assets/js service-worker.js index.html assets/data manifest.json
@@ -1208,7 +1208,7 @@ git status --short
 
 Expected : aucune ligne de `git diff --stat` (hors fichiers de test/docs/config) pour `assets/js`, `service-worker.js`, `index.html`, `assets/data`, `manifest.json` ; `SYNTAX_ALL_OK` ; `git status --short` propre (hors fichiers ignorés).
 
-- [ ] **Step 4 : Push et vérification Netlify**
+- [x] **Step 4 : Push et vérification Netlify**
 
 ```bash
 git push origin main 2>&1 | tail -2
@@ -1220,7 +1220,7 @@ curl -s "https://marvel-archive-app.netlify.app/assets/js/config/app.config.js" 
 
 Expected : push `main -> main` ; `index: 200` ; `CACHE_VERSION = 'v8'` ; `version: '0.4.0'`, `phase: 4` (aucun changement applicatif attendu).
 
-- [ ] **Step 5 : Rapport final + guide des couvertures**
+- [x] **Step 5 : Rapport final + guide des couvertures**
 
 Résumer honnêtement : 16/16 tests émulateur, non-vacuité, 4 vérifications réelles confirmées, non-régression complète, limites restantes (pas d'E2E réel automatisé, pas de monitoring). Puis fournir le **guide pour ajouter les couvertures de tous les comics** (démarches concrètes, hors plan Phase 5) — demandé par l'utilisateur après la validation.
 
