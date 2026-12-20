@@ -1,7 +1,7 @@
 # Phase 4 — Administration partagée du catalogue (Firestore)
 
 **Date** : 2026-12-19
-**Statut** : **implémentée et validée en simulé le 19/12/2026** (16/16 suites E2E `tests/e2e_phase4.py`, 14 tests unitaires `tests/unit_phase4_admin_remote.test.mjs`, non-régression Phase 1 14/14 et Phase 3 17/17, 0 erreur console). **Validation réelle restante** : republier les règles `firestore.rules` durcies, définir le custom claim `admin: true`, autoriser le domaine Netlify, puis suivre la checklist `docs/FIREBASE-SETUP.md` §6 bis.
+**Statut** : **implémentée et validée en simulé le 19/12/2026** (16/16 suites E2E `tests/e2e_phase4.py`, 14 tests unitaires `tests/unit_phase4_admin_remote.test.mjs`, non-régression Phase 1 14/14 et Phase 3 17/17, 0 erreur console), **et validée en réel le 20/12/2026** : règles `firestore.rules` durcies republiées, custom claim `admin: true` posé via `~/marvel-admin-tools/set-admin.js`, accès à l'administration partagée confirmé par l'utilisateur. Restent à confirmer : points détaillés de la checklist `docs/FIREBASE-SETUP.md` §6 bis non rapportés individuellement (visiteur, restauration, reset, refus sans droit, hors-ligne, limites), domaine Netlify dans les Authorized domains Firebase, et tests des règles sur émulateur (Phase 5).
 **Portée** : gestion partagée du catalogue éditorial via la collection Firestore `catalog_overrides`, réservée aux administrateurs disposant du custom claim `admin: true`. Suite directe de la Phase 3 (Firebase Auth + progression personnelle).
 
 ---

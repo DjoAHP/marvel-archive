@@ -9,7 +9,7 @@ Aucun framework, aucun build : HTML5, CSS3 et JavaScript Vanilla (modules ES nat
 
 > **Statut vérifié de la Phase 3** : le code est couvert par des tests automatisés avec un **backend Firebase simulé** (17 suites E2E + 11 tests unitaires Node) et la non-régression Phase 1 (14/14). La **validation réelle a été effectuée manuellement par l'utilisateur le 19/12/2026** sur son projet Firebase : connexion Google, règles `firestore.rules` publiées, écriture/lecture Firestore, persistance au rechargement, migration invité → compte, fusion, hors-ligne, multi-appareils, déconnexion et effacement. Les tests automatisés des règles sur émulateur restent en Phase 5 ([`docs/FIREBASE-SETUP.md`](docs/FIREBASE-SETUP.md)).
 
-> **Statut de la Phase 4 (administration partagée)** : **implémentée et validée en simulé** — 16 suites E2E (`tests/e2e_phase4.py`, backend Firestore simulé, 0 erreur console) + 14 tests unitaires dédiés (`tests/unit_phase4_admin_remote.test.mjs`), non-régression Phase 1 (14/14) et Phase 3 (17/17) vérifiée. La **validation réelle reste à faire** par l'utilisateur : republier les règles `firestore.rules` durcies, définir le custom claim `admin: true`, autoriser le domaine Netlify, puis suivre la checklist de [`docs/FIREBASE-SETUP.md`](docs/FIREBASE-SETUP.md). Aucune écriture `catalog_overrides` n'a été faite sur le projet réel à ce jour.
+> **Statut de la Phase 4 (administration partagée)** : **implémentée, testée en simulé et validée en réel** — 16 suites E2E (`tests/e2e_phase4.py`, backend Firestore simulé, 0 erreur console) + 14 tests unitaires dédiés (`tests/unit_phase4_admin_remote.test.mjs`), non-régression Phase 1 (14/14) et Phase 3 (17/17) vérifiée. Côté projet réel, l'utilisateur a republié les règles `firestore.rules` durcies, défini le custom claim `admin: true` via `set-admin.js` et **confirmé le 20/12/2026 que l'administration fonctionne** (accès à l'écran d'administration partagée). Les points individuels de la checklist non rapportés séparément (lecture visiteur, restauration, reset, refus sans droit, hors-ligne, limites de taille) restent à confirmer ou seront couverts par les tests automatisés en Phase 5 — voir [`docs/FIREBASE-SETUP.md`](docs/FIREBASE-SETUP.md) §6 bis.
 
 ---
 
@@ -23,15 +23,15 @@ L'application est une PWA statique : catalogue éditorial JSON consultable **san
 | Tableau de bord, parcours, bibliothèque, catégories, collection, fiches | ✅ Livrés |
 | Recherche globale (raccourcis `/` et `Ctrl/Cmd + K`) | ✅ Livrée |
 | Administration locale (ajout, édition, suppression, couverture, reset) — mode démo uniquement | ✅ Livrée |
-| Administration partagée Firestore (`catalog_overrides`, custom claim `admin`) — Phase 4 | ✅ Implémentée, testée en simulé (16/16) — ⏳ **validation réelle à faire** |
+| Administration partagée Firestore (`catalog_overrides`, custom claim `admin`) — Phase 4 | ✅ Implémentée, testée en simulé (16/16), **accès admin confirmé en réel le 20/12/2026** |
 | PWA (manifest, icônes, service worker v8, hors-ligne) | ✅ Livrée et testée en navigateur |
 | Hébergement GitHub → Netlify (déploiement continu sur `main`) | ✅ Configuré et validé (déploiement automatique au push) |
 | Phase 1 — non-régression en mode démo (`enabled: false`) | ✅ 14/14 suites |
 | Phase 3 — Auth Google + synchro Firestore + migration/fusion | ✅ **Validée en réel** (manuelle) + testée en simulé (17/17) |
-| Phase 4 — administration partagée Firestore | ✅ Implémentée, testée en simulé (16/16 + 14 unitaires) — ⏳ validation réelle à faire |
-| Règles Firestore (`firestore.rules`) | ✅ Publiées sur le projet réel (Phase 3) — ⚠️ version durcie Phase 4 **à republier** ; tests émulateur à faire (Phase 5) |
+| Phase 4 — administration partagée Firestore | ✅ Implémentée, testée en simulé (16/16 + 14 unitaires), **validée en réel** (20/12/2026) |
+| Règles Firestore (`firestore.rules`) | ✅ Version durcie Phase 4 **republiée sur le projet réel** (20/12/2026) ; tests émulateur à faire (Phase 5) |
 | Validation réelle manuelle Phase 3 (Google, Firestore, migration, hors-ligne, multi-appareils, déconnexion, effacement) | ✅ 19/12/2026 |
-| Validation réelle manuelle Phase 4 (règles republiées, claim admin, écriture partagée, lecture visiteur) | ⏳ À faire |
+| Validation réelle manuelle Phase 4 (règles republiées, claim admin, administration fonctionnelle) | ✅ Accès admin confirmé le 20/12/2026 — points détaillés de la checklist §6 bis à confirmer (Phase 5) |
 | Données de démonstration Hickman (37 albums) | ✅ Présentes — ⚠️ **à vérifier en Phase 2** |
 | Vérification éditoriale des libellés FR, tomes, ISBN, dates | ⏳ Phase 2 |
 
@@ -134,7 +134,7 @@ python3 -u tests/e2e_phase4.py                   # Phase 4 : administration part
 - **`tests/e2e_phase3.py`** : 17 suites Phase 3 avec une fausse configuration Firebase valide et le backend simulé `tests/mock_firebase_backend.js` (injecté via `add_init_script`, aucun réseau Firebase) — config incomplète, SDK indisponible, invité + écran partagé, connexion popup (claim admin), statuts connectés + rechargement, mise à jour distante, migration cloud vide, fusion avec conflits, échec partiel de migration, erreur d'écriture, hors-ligne/retour réseau, déconnexion, effacement progression (invité/compte/échec), popup bloquée → redirection, popup fermée, domaine non autorisé, mobile 390 px (dont écran Administration partagée). Dernier résultat : **17/17, 0 erreur console**.
 - **`tests/e2e_phase4.py`** : 16 suites Phase 4 avec le même backend Firestore simulé — accès invité/non-admin, chargement admin (surcharges locales ignorées), création partagée (document `kind=created`, métadonnées, fiche `PARTAGÉ`), modification de base + temps réel visiteur + restauration, masquage + bascule albums masqués, suppression d'un ajout partagé (statuts personnels orphelins intacts), reset renforcé (saisie `RÉINITIALISER`, succès, échec partiel puis reprise), validation et limites de taille, refus d'écriture et claim perdu, hors-ligne puis reconnexion (file + toast), rejet au retour réseau avec rollback, lecture refusée + « Réessayer », temps réel multi-admin (dernier écrivain gagne), visiteur public (direct + premier chargement hors-ligne), mobile 390 px, non-régression Phase 1/3. Dernier résultat : **16/16, 0 erreur console**.
 
-> **Limite importante** : `tests/e2e_phase3.py` et `tests/e2e_phase4.py` valident le comportement de l'application contre un **modèle simulé** du backend Firebase (les règles Firestore n'y sont pas testées). La Phase 3 a été validée en réel **manuellement** (voir § Statut vérifié ci-dessus) ; la validation réelle de la Phase 4 (règles durcies republiées, claim admin, écriture partagée, lecture visiteur) **reste à faire** — voir [`docs/FIREBASE-SETUP.md`](docs/FIREBASE-SETUP.md).
+> **Limite importante** : `tests/e2e_phase3.py` et `tests/e2e_phase4.py` valident le comportement de l'application contre un **modèle simulé** du backend Firebase (les règles Firestore n'y sont pas testées). La Phase 3 a été validée en réel **manuellement** (voir § Statut vérifié ci-dessus) ; la Phase 4 a été validée en réel par l'utilisateur le 20/12/2026 (règles durcies republiées, claim admin, accès à l'administration) — les points détaillés restent à confirmer ou à couvrir par les tests émulateur en Phase 5, voir [`docs/FIREBASE-SETUP.md`](docs/FIREBASE-SETUP.md) §6 bis.
 
 Les captures sont générées dans `tests/screenshots/` (`e2e-*.png` pour la Phase 1, `e2e-phase3-*.png` et `e2e-phase4-*.png` pour les Phases 3 et 4 simulées). La fixture d'upload est `tests/fixtures/cover-test.png`.
 
@@ -150,7 +150,7 @@ Les captures sont générées dans `tests/screenshots/` (`e2e-*.png` pour la Pha
 ├── robots.txt
 ├── netlify.toml                # En-têtes et publication statique Netlify
 ├── firebase.json               # Config Hosting + Firestore (règles/index)
-├── firestore.rules             # Règles de sécurité Firestore (durcies en Phase 4 — à republier sur le projet réel)
+├── firestore.rules             # Règles de sécurité Firestore (durcies en Phase 4 — republiées sur le projet réel le 20/12/2026)
 ├── firestore.indexes.json
 ├── assets/
 │   ├── css/                    # tokens, base, layout, components, pages
@@ -194,7 +194,7 @@ Aucune couverture officielle n'est embarquée : les visuels sont générés en S
 
 ## Limites assumées
 
-- **Validation réelle manuelle, pas encore automatisée** : la Phase 3 a été validée en réel par l'utilisateur (Google, Firestore, règles publiées, migration, hors-ligne, multi-appareils, déconnexion, effacement). La Phase 4 est **validée en simulé uniquement** : il reste à republier les règles `firestore.rules` durcies, définir le custom claim `admin: true`, autoriser le domaine Netlify et faire un test d'écriture/lecture réel. Aucune suite E2E automatisée ne tourne contre le projet réel, et les règles n'ont pas été testées sur l'émulateur Firestore.
+- **Validation réelle manuelle, pas encore automatisée** : la Phase 3 a été validée en réel par l'utilisateur (Google, Firestore, règles publiées, migration, hors-ligne, multi-appareils, déconnexion, effacement). La Phase 4 a été **validée en réel manuellement** le 20/12/2026 (règles durcies republiées, custom claim `admin: true` posé via `set-admin.js`, écran d'administration accessible et fonctionnel). Les points individuels de la checklist §6 bis non rapportés séparément (lecture visiteur, restauration, reset, refus sans droit, hors-ligne, limites de taille) restent à confirmer par l'usage ou à couvrir automatiquement en Phase 5. Aucune suite E2E automatisée ne tourne contre le projet réel, et les règles n'ont pas été testées sur l'émulateur Firestore.
 - **Hébergement Netlify** : le site est relié au dépôt GitHub avec déploiement continu sur `main` (webhook GitHub validé : un push déclenche un déploiement `ready` en ~5 s). La connexion Google sur le domaine Netlify exige d'ajouter `marvel-archive-app.netlify.app` dans *Firebase Authentication → Settings → Authorized domains* (réglage console Firebase, hors dépôt) — **pas encore fait à ce jour**. Le service worker et le rechargement hors-ligne ont été vérifiés en HTTPS sur Netlify après un premier chargement en ligne (les modules SDK Firebase sont alors servis depuis le cache runtime). Le script HUD injecté par Netlify (`.netlify/scripts/hud`) échoue hors-ligne sans impact sur l'application.
 - **Administration** : en mode démo, le CRUD reste local (`localStorage`). En mode Firebase, l'administration **partagée** Firestore est implémentée (Phase 4) — limites assumées : couvertures en data URL (≤ 420 Ko brut / 600 000 caractères, document ≤ 900 Ko), pas de journal d'audit ni d'historique (métadonnées du dernier écrivain uniquement, dernier écrivain gagne), pas de verrouillage collaboratif, suppression d'un ajout partagé sans cascade sur les statuts personnels (orphelins conservés).
 - **Surcharges locales ignorées en mode Firebase** : les overrides `localStorage` existants ne sont ni appliqués ni supprimés ; seul le catalogue JSON de base + les surcharges Firestore sont affichés.
@@ -211,7 +211,7 @@ Aucune couverture officielle n'est embarquée : les visuels sont générés en S
 | **1** | UI, navigation, parcours, collection, fiches, admin locale, PWA, données de démo | ✅ Terminée (14/14) |
 | **2** | Vérification éditoriale (libellés FR, tomes, ISBN, dates), enrichissement du catalogue, couvertures réelles autorisées | ⏳ À faire |
 | **3** | Firebase Authentication (Google), synchronisation Firestore, fusion invité → compte, hors-ligne, états honnêtes | ✅ Validée en réel (manuelle 19/12/2026) + testée en simulé (17/17) |
-| **4** | Administration partagée Firestore (`catalog_overrides`, custom claim `admin`), reset renforcé, hors-ligne avec rollback | ✅ Implémentée, testée en simulé (16/16) — ⏳ **validation réelle à faire** |
+| **4** | Administration partagée Firestore (`catalog_overrides`, custom claim `admin`), reset renforcé, hors-ligne avec rollback | ✅ Implémentée, testée en simulé (16/16), **validée en réel** (accès admin 20/12/2026) |
 | **5** | Industrialisation : tests émulateur des règles, E2E réel, monitoring, éventuelles fonctions Cloud | ⏳ À définir |
 
 ---
