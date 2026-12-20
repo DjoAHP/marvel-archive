@@ -186,3 +186,68 @@ test('catalog_overrides : id suffixé -2 accepté pour un admin', async () => {
     )
   );
 });
+
+// --- 5.4 Validation stricte ---------------------------------------------------
+
+function dataUrlCover(totalLength) {
+  const prefix = 'data:image/png;base64,';
+  return prefix + 'A'.repeat(totalLength - prefix.length);
+}
+
+test('catalog_overrides : validation stricte — documents invalides refusés', async () => {
+  const ctx = admin();
+  const missingField = makeOverride('album-test');
+  delete missingField.updated_by_name;
+
+  const cases = [
+    ['id différent du document', 'album-test', makeOverride('album-test', 'created', { id: 'autre' })],
+    ['kind invalide', 'album-test', makeOverride('album-test', 'created', { kind: 'published' })],
+    ['comic null avec kind created', 'album-test', makeOverride('album-test', 'created', { comic: null })],
+    [
+      'comic non null avec kind deleted',
+      'album-test',
+      { ...makeOverride('album-test', 'deleted'), comic: makeComic('album-test') },
+    ],
+    ['champ requis manquant', 'album-test', missingField],
+    ['champ supplémentaire', 'album-test', { ...makeOverride('album-test'), extra: 1 }],
+    ['updated_by différent du requérant', 'album-test', makeOverride('album-test', 'created', { updated_by: 'quelqu-un-dautre' })],
+    ['updated_by_name > 80', 'album-test', makeOverride('album-test', 'created', { updated_by_name: 'x'.repeat(81) })],
+    ['updated_at non timestamp', 'album-test', makeOverride('album-test', 'created', { updated_at: '2026-12-20' })],
+    ['comic.id différent du document', 'album-test', makeOverride('album-test', 'created', { comic: makeComic('autre') })],
+    ['title_fr vide', 'album-test', makeOverride('album-test', 'created', { comic: makeComic('album-test', { title_fr: '' }) })],
+    ['title_fr > 200', 'album-test', makeOverride('album-test', 'created', { comic: makeComic('album-test', { title_fr: 'x'.repeat(201) }) })],
+    ['original_year < 1900', 'album-test', makeOverride('album-test', 'created', { comic: makeComic('album-test', { original_year: 1899 }) })],
+    ['original_year > 2100', 'album-test', makeOverride('album-test', 'created', { comic: makeComic('album-test', { original_year: 2101 }) })],
+    ['original_year non entier', 'album-test', makeOverride('album-test', 'created', { comic: makeComic('album-test', { original_year: 2026.5 }) })],
+    ['data_status invalide', 'album-test', makeOverride('album-test', 'created', { comic: makeComic('album-test', { data_status: 'archived' }) })],
+    ['importance invalide', 'album-test', makeOverride('album-test', 'created', { comic: makeComic('album-test', { importance: 'critical' }) })],
+    ['edition_type invalide', 'album-test', makeOverride('album-test', 'created', { comic: makeComic('album-test', { edition_type: 'variant' }) })],
+    ['categories vide', 'album-test', makeOverride('album-test', 'created', { comic: makeComic('album-test', { categories: [] }) })],
+    ['couverture data:text/html', 'album-test', makeOverride('album-test', 'created', { comic: makeComic('album-test', { cover: 'data:text/html;base64,PHNjcmlwdD4=' }) })],
+    ['couverture data URL 600001 caractères', 'album-test', makeOverride('album-test', 'created', { comic: makeComic('album-test', { cover: dataUrlCover(600001) }) })],
+    ['couverture javascript:', 'album-test', makeOverride('album-test', 'created', { comic: makeComic('album-test', { cover: 'javascript:alert(1)' }) })],
+    ['id de document invalide (majuscule/underscore)', 'Album_Test', makeOverride('Album_Test')],
+    ['id de document invalide (préfixe -)', '-album', makeOverride('-album')],
+    ['id de document invalide (> 80 caractères)', 'a'.repeat(81), makeOverride('a'.repeat(81))],
+  ];
+
+  for (const [label, docId, data] of cases) {
+    try {
+      await assertFails(setDoc(doc(db(ctx), 'catalog_overrides', docId), data));
+    } catch (error) {
+      throw new Error(`Cas attendu en échec mais accepté : ${label} — ${error.message}`);
+    }
+  }
+});
+
+test('catalog_overrides : couverture data URL de 600000 caractères acceptée', async () => {
+  const ctx = admin();
+  await assertSucceeds(
+    setDoc(
+      doc(db(ctx), 'catalog_overrides', 'album-test'),
+      makeOverride('album-test', 'created', {
+        comic: makeComic('album-test', { cover: dataUrlCover(600000) }),
+      })
+    )
+  );
+});
