@@ -129,3 +129,60 @@ test('refus par défaut : chemin inconnu refusé pour tous, y compris admin', as
     await assertFails(getDoc(doc(db(ctx), 'autres', 'documents', 'x', 'y')));
   }
 });
+
+// --- 5.2 Écriture non autorisée ---------------------------------------------
+
+test('catalog_overrides : écriture anonyme refusée', async () => {
+  const ref = doc(db(anon()), 'catalog_overrides', 'album-test');
+  await assertFails(setDoc(ref, makeOverride('album-test')));
+});
+
+test('catalog_overrides : écriture non-admin refusée (création, modification, suppression)', async () => {
+  const ctx = user('alice');
+  await assertFails(setDoc(doc(db(ctx), 'catalog_overrides', 'album-test'), makeOverride('album-test')));
+  await seed(['catalog_overrides', 'album-test'], makeOverride('album-test'));
+  await assertFails(setDoc(doc(db(ctx), 'catalog_overrides', 'album-test'), makeOverride('album-test', 'updated')));
+  await assertFails(deleteDoc(doc(db(ctx), 'catalog_overrides', 'album-test')));
+});
+
+test('catalog_overrides : claim admin: false insuffisant', async () => {
+  const ctx = user('alice', { admin: false });
+  await assertFails(setDoc(doc(db(ctx), 'catalog_overrides', 'album-test'), makeOverride('album-test')));
+});
+
+// --- 5.3 Admin autorisé -------------------------------------------------------
+
+test('catalog_overrides : admin crée, modifie et supprime', async () => {
+  const ctx = admin();
+  const ref = doc(db(ctx), 'catalog_overrides', 'album-test');
+  await assertSucceeds(setDoc(ref, makeOverride('album-test', 'created')));
+  await assertSucceeds(
+    setDoc(
+      ref,
+      makeOverride('album-test', 'updated', {
+        comic: makeComic('album-test', { title_fr: 'Titre modifié' }),
+      })
+    )
+  );
+  await assertSucceeds(deleteDoc(ref));
+});
+
+test('catalog_overrides : admin crée un tombstone deleted avec comic null', async () => {
+  const ctx = admin();
+  await assertSucceeds(
+    setDoc(
+      doc(db(ctx), 'catalog_overrides', 'album-masque'),
+      makeOverride('album-masque', 'deleted')
+    )
+  );
+});
+
+test('catalog_overrides : id suffixé -2 accepté pour un admin', async () => {
+  const ctx = admin();
+  await assertSucceeds(
+    setDoc(
+      doc(db(ctx), 'catalog_overrides', 'album-test-2'),
+      makeOverride('album-test-2', 'created')
+    )
+  );
+});
