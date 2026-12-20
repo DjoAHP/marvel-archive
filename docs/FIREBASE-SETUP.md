@@ -7,7 +7,7 @@
 > - Le code reste couvert par les tests automatisés : **25 tests unitaires Node**, **14 suites E2E Phase 1** (mode démo forcé par interception), **17 suites E2E Phase 3** et **16 suites E2E Phase 4** avec un **backend Firebase simulé** (`tests/mock_firebase_backend.js`) — aucun réseau Firebase dans les tests automatisés.
 > - **Limite restante** : les règles `firestore.rules` n'ont **pas été testées sur l'émulateur Firestore** (Java et Firebase CLI ne sont pas installés dans l'environnement de développement actuel) et il n'existe pas de suite E2E automatisée contre le projet réel. La version des règles **durcie en Phase 4** (validation stricte des surcharges) doit être **republiée** sur le projet réel (§5) — les règles Phase 3 actuellement publiées n'autorisent l'écriture `catalog_overrides` qu'aux admins **sans** valider le contenu des documents.
 > - Pour revenir au mode démonstration locale : passer `FIREBASE_CONFIG.enabled` à `false` dans `assets/js/config/firebase.config.js`.
-> - **Site en ligne** : <https://marvel-archive-app.netlify.app>, déployé automatiquement par Netlify à chaque push sur `main` du dépôt <https://github.com/DjoAHP/marvel-archive>. **À faire** : ajouter `marvel-archive-app.netlify.app` dans *Authentication → Settings → Authorized domains* pour autoriser la connexion Google sur ce domaine (la validation réelle a été faite sur `localhost`).
+> - **Site en ligne** : <https://marvel-archive-app.netlify.app>, déployé automatiquement par Netlify à chaque push sur `main` du dépôt <https://github.com/DjoAHP/marvel-archive>. Le domaine `marvel-archive-app.netlify.app` a été **ajouté le 20/12/2026** dans *Authentication → Settings → Authorized domains*, autorisant la connexion Google sur le site déployé (en plus de `localhost`).
 >
 > Ce guide décrit la procédure complète pour configurer un projet Firebase, déployer les règles, obtenir le claim admin et faire la validation réelle (Phases 3 et 4).
 
@@ -295,7 +295,7 @@ Ces tests automatisés valident le **comportement applicatif** contre un modèle
 - [x] Traçabilité par surcharge : `updated_at`, `updated_by`, `updated_by_name` affichés (pas de journal d'audit complet — choix assumé).
 - [x] **Republier les règles `firestore.rules` durcies** sur le projet réel (§5) — fait par l'utilisateur le 20/12/2026.
 - [x] **Définir le custom claim `admin: true`** sur le compte administrateur (§4) via `~/marvel-admin-tools/set-admin.js` — fait par l'utilisateur le 20/12/2026 ; accès à l'administration confirmé.
-- [ ] **Ajouter `marvel-archive-app.netlify.app`** dans *Authentication → Settings → Authorized domains* (à confirmer — requis pour la connexion Google en ligne).
+- [x] **Ajouter `marvel-archive-app.netlify.app`** dans *Authentication → Settings → Authorized domains* — fait le 20/12/2026 (requis pour la connexion Google en ligne).
 - [ ] **Confirmer les points détaillés de la checklist §6 bis** non rapportés individuellement (écriture partagée visible par un visiteur, restauration, reset, refus sans droit, hors-ligne, limites de taille) — ou les couvrir automatiquement en Phase 5.
 - [ ] Couvertures : décider entre data URL (simple mais lourde — limites 420 Ko / 600 000 caractères appliquées) et Firebase Storage / Cloudinary.
 
@@ -304,5 +304,5 @@ Ces tests automatisés valident le **comportement applicatif** contre un modèle
 - [ ] Tests des règles avec l'émulateur (`firebase-tools` + Java + `@firebase/rules-unit-testing`).
 - [ ] Tests E2E avec un compte Firebase de test réel.
 - [ ] Monitoring (budget Firestore, quotas, erreurs).
-- [ ] Ajouter `marvel-archive-app.netlify.app` dans **Firebase Authentication → Settings → Authorized domains**, puis vérifier la connexion Google sur le site déployé.
+- [x] Ajouter `marvel-archive-app.netlify.app` dans **Firebase Authentication → Settings → Authorized domains** — fait le 20/12/2026 ; la connexion Google sur le site déployé est donc autorisée.
 - [x] Vérification HTTPS/PWA sur le domaine déployé (`https://marvel-archive-app.netlify.app`, 19/12/2026 : SW actif, routes principales, rechargement hors-ligne après un premier chargement en ligne).
