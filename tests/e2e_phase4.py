@@ -200,10 +200,19 @@ def new_page(ctx):
     page = ctx.new_page()
     errors = []
     page.on('pageerror', lambda e: errors.append(f'pageerror: {e}'))
-    page.on(
-        'console',
-        lambda m: errors.append(f'console.{m.type}: {m.text}') if m.type == 'error' else None,
-    )
+
+    def record_console(message):
+        if message.type != 'error':
+            return
+        # Hors-ligne, les couvertures réelles non mises en cache échouent en
+        # réseau (le service worker est bloqué dans les tests) ; l'application
+        # affiche alors la couverture générée de repli. Échec attendu, pas un bug.
+        location = (message.location or {}).get('url', '')
+        if 'ERR_INTERNET_DISCONNECTED' in message.text and '/assets/images/covers/' in location:
+            return
+        errors.append(f'console.{message.type}: {message.text}')
+
+    page.on('console', record_console)
     return page, errors
 
 
