@@ -139,15 +139,22 @@ test('catalog_overrides : écriture anonyme refusée', async () => {
 
 test('catalog_overrides : écriture non-admin refusée (création, modification, suppression)', async () => {
   const ctx = user('alice');
-  await assertFails(setDoc(doc(db(ctx), 'catalog_overrides', 'album-test'), makeOverride('album-test')));
+  // updated_by = uid du requérant : le refus doit venir de isAdmin(), pas du contrôle updated_by.
+  await assertFails(
+    setDoc(doc(db(ctx), 'catalog_overrides', 'album-test'), makeOverride('album-test', 'created', { updated_by: 'alice' }))
+  );
   await seed(['catalog_overrides', 'album-test'], makeOverride('album-test'));
-  await assertFails(setDoc(doc(db(ctx), 'catalog_overrides', 'album-test'), makeOverride('album-test', 'updated')));
+  await assertFails(
+    setDoc(doc(db(ctx), 'catalog_overrides', 'album-test'), makeOverride('album-test', 'updated', { updated_by: 'alice' }))
+  );
   await assertFails(deleteDoc(doc(db(ctx), 'catalog_overrides', 'album-test')));
 });
 
 test('catalog_overrides : claim admin: false insuffisant', async () => {
   const ctx = user('alice', { admin: false });
-  await assertFails(setDoc(doc(db(ctx), 'catalog_overrides', 'album-test'), makeOverride('album-test')));
+  await assertFails(
+    setDoc(doc(db(ctx), 'catalog_overrides', 'album-test'), makeOverride('album-test', 'created', { updated_by: 'alice' }))
+  );
 });
 
 // --- 5.3 Admin autorisé -------------------------------------------------------
