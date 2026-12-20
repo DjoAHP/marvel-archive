@@ -414,15 +414,22 @@ test('catalog_overrides : écriture anonyme refusée', async () => {
 
 test('catalog_overrides : écriture non-admin refusée (création, modification, suppression)', async () => {
   const ctx = user('alice');
-  await assertFails(setDoc(doc(db(ctx), 'catalog_overrides', 'album-test'), makeOverride('album-test')));
+  // updated_by = uid du requérant : le refus doit venir de isAdmin(), pas du contrôle updated_by.
+  await assertFails(
+    setDoc(doc(db(ctx), 'catalog_overrides', 'album-test'), makeOverride('album-test', 'created', { updated_by: 'alice' }))
+  );
   await seed(['catalog_overrides', 'album-test'], makeOverride('album-test'));
-  await assertFails(setDoc(doc(db(ctx), 'catalog_overrides', 'album-test'), makeOverride('album-test', 'updated')));
+  await assertFails(
+    setDoc(doc(db(ctx), 'catalog_overrides', 'album-test'), makeOverride('album-test', 'updated', { updated_by: 'alice' }))
+  );
   await assertFails(deleteDoc(doc(db(ctx), 'catalog_overrides', 'album-test')));
 });
 
 test('catalog_overrides : claim admin: false insuffisant', async () => {
   const ctx = user('alice', { admin: false });
-  await assertFails(setDoc(doc(db(ctx), 'catalog_overrides', 'album-test'), makeOverride('album-test')));
+  await assertFails(
+    setDoc(doc(db(ctx), 'catalog_overrides', 'album-test'), makeOverride('album-test', 'created', { updated_by: 'alice' }))
+  );
 });
 
 // --- 5.3 Admin autorisé -------------------------------------------------------
@@ -665,7 +672,9 @@ test('profil : propriétaire crée/mut et createdAt immuable ; delete et tiers r
   const ref = doc(db(ctx), 'users', 'alice');
   await assertSucceeds(setDoc(ref, profile));
   await assertSucceeds(setDoc(ref, { ...profile, displayName: 'Alice B', updatedAt: NOW() }));
-  await assertFails(setDoc(ref, { ...profile, createdAt: NOW() }));
+  // Date volontairement distincte : deux NOW() consécutifs peuvent tomber dans la même milliseconde.
+  const otherTs = Timestamp.fromDate(new Date(Date.now() + 60000));
+  await assertFails(setDoc(ref, { ...profile, createdAt: otherTs }));
   await assertFails(deleteDoc(ref));
   const bob = user('bob');
   await assertFails(getDoc(doc(db(bob), 'users', 'alice')));
@@ -733,7 +742,7 @@ echo "exit=$?"
 grep -E "ℹ (tests|pass|fail)" /tmp/opencode/rules-mutation.out
 ```
 
-Expected : `exit=1`, `ℹ tests 16`, `ℹ fail 3` — les 3 tests de refus d'écriture (`écriture anonyme refusée`, `écriture non-admin refusée`, `claim admin: false insuffisant`) échouent. C'est la preuve que les tests ne sont **pas vacueux**.
+Expected : `exit=1`, `ℹ tests 16`, `ℹ fail 2` — les tests `écriture non-admin refusée` et `claim admin: false insuffisant` échouent (leur `updated_by` = uid du requérant, donc seul `isAdmin()` les bloquait). Le test `écriture anonyme refusée` reste vert : sans `request.auth`, l'expression `request.auth.uid` de `isValidOverride` provoque une erreur d'évaluation qui refuse aussi l'écriture. C'est la preuve que les tests ne sont **pas vacueux**.
 
 - [ ] **Step 3 : Relancer avec les vraies règles (doit PASSER)**
 
@@ -834,8 +843,8 @@ FIREBASE_RULES_PATH=/tmp/regles-permissives.rules bash tests/rules/run.sh
 ```
 
 La variable d'environnement `FIREBASE_RULES_PATH` remplace le fichier de règles chargé.
-Avec `isAdmin()` neutralisé (`return true;`), 3 tests de refus d'écriture doivent
-échouer.
+Avec `isAdmin()` neutralisé (`return true;`), 2 tests de refus d'écriture doivent
+échouer (`écriture non-admin refusée`, `claim admin: false insuffisant`).
 
 ## Limites
 
