@@ -67,7 +67,7 @@ nohup python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/opencode/marvel_http.lo
 > 1. **Java 25 est requis**, pas Java 21 : le jar téléchargé par `firebase-tools` 16.0.1 (`cloud-firestore-emulator-v1.23.0.jar`) est compilé en Java 25 (class version 69) et refuse de démarrer sous Java 21 (`UnsupportedClassVersionError`). Le JRE portable est donc `temurin-25`.
 > 2. **`/mnt/c` (WSL 9p) est inutilisable pour `node_modules`** : `firebase --version` prend ~59 s depuis le dépôt (I/O 9p sur ~30 000 petits fichiers) contre 0,7 s sur le FS Linux. Les dépendances sont installées dans `~/.local/share/marvel-rules-tests/node_modules` et `tests/rules/node_modules` est un **symlink** vers ce dossier (ignoré par git). Vérifié : import des paquets en 0,23 s depuis le dépôt, `emulators:exec` complet en 4 s.
 
-- [ ] **Step 1 : Installer le JRE Temurin 25 portable (hors dépôt, sans sudo)**
+- [x] **Step 1 : Installer le JRE Temurin 25 portable (hors dépôt, sans sudo)**
 
 ```bash
 mkdir -p ~/.local/share/java /tmp/opencode
@@ -81,7 +81,7 @@ ln -sfn "$(find ~/.local/share/java -maxdepth 1 -type d -name 'jdk-25*' | head -
 
 Expected : `openjdk version "25.0.x"` (Temurin), code de sortie 0.
 
-- [ ] **Step 2 : Créer `tests/rules/package.json`**
+- [x] **Step 2 : Créer `tests/rules/package.json`**
 
 ```json
 {
@@ -101,7 +101,7 @@ Expected : `openjdk version "25.0.x"` (Temurin), code de sortie 0.
 }
 ```
 
-- [ ] **Step 3 : Installer les dépendances sur le FS Linux et les lier au dépôt**
+- [x] **Step 3 : Installer les dépendances sur le FS Linux et les lier au dépôt**
 
 ```bash
 # Installation hors /mnt/c (sinon : dizaines de secondes par commande)
@@ -125,7 +125,7 @@ node -e "import('@firebase/rules-unit-testing').then(m => console.log(['initiali
 Expected : `16.0.1` en moins de 2 s (si > 10 s, le symlink n'est pas en place), puis
 `initializeTestEnvironment:function assertSucceeds:function assertFails:function`.
 
-- [ ] **Step 4 : Télécharger l'émulateur Firestore (une fois, mis en cache hors dépôt)**
+- [x] **Step 4 : Télécharger l'émulateur Firestore (une fois, mis en cache hors dépôt)**
 
 ```bash
 cd /mnt/c/dev/14_MARVEL_archive/MARVEL_archive_app/tests/rules
@@ -135,7 +135,7 @@ ls ~/.cache/firebase/emulators/ | grep -i firestore
 
 Expected : un fichier `firestore_emulator-*.jar` présent dans `~/.cache/firebase/emulators/`.
 
-- [ ] **Step 5 : Ajouter la section `emulators` à `firebase.json` et la règle `.gitignore`**
+- [x] **Step 5 : Ajouter la section `emulators` à `firebase.json` et la règle `.gitignore`**
 
 Dans `firebase.json`, remplacer le début du fichier :
 
@@ -158,7 +158,7 @@ Dans `firebase.json`, remplacer le début du fichier :
 
 Dans `.gitignore`, remplacer `node_modules/` par `node_modules` (sans slash final) : un slash final ne matche que les **dossiers**, donc le symlink `tests/rules/node_modules` apparaîtrait comme non suivi.
 
-- [ ] **Step 6 : Vérifier `firebase.json` et l'état git**
+- [x] **Step 6 : Vérifier `firebase.json` et l'état git**
 
 ```bash
 cd /mnt/c/dev/14_MARVEL_archive/MARVEL_archive_app
@@ -168,7 +168,7 @@ git status --short
 
 Expected : `firebase.json OK` ; `git status --short` montre uniquement `M .gitignore`, `M firebase.json`, `?? tests/rules/package.json`, `?? tests/rules/package-lock.json` (jamais `node_modules`).
 
-- [ ] **Step 7 : Commit**
+- [x] **Step 7 : Commit**
 
 ```bash
 git add .gitignore firebase.json tests/rules/package.json tests/rules/package-lock.json
@@ -183,7 +183,7 @@ git commit -m "Add local rules emulator test tooling config"
 - Create: `tests/rules/rules.test.mjs`
 - Create: `tests/rules/run.sh`
 
-- [ ] **Step 1 : Écrire `tests/rules/rules.test.mjs` (base + 2 tests)**
+- [x] **Step 1 : Écrire `tests/rules/rules.test.mjs` (base + 2 tests)**
 
 ```js
 // MARVEL ARCHIVE — Tests des règles Firestore sur émulateur local.
@@ -320,7 +320,7 @@ test('refus par défaut : chemin inconnu refusé pour tous, y compris admin', as
 });
 ```
 
-- [ ] **Step 2 : Créer `tests/rules/run.sh`**
+- [x] **Step 2 : Créer `tests/rules/run.sh`**
 
 ```bash
 #!/usr/bin/env bash
@@ -379,7 +379,7 @@ cd "$ROOT_DIR"
   "node --test tests/rules/rules.test.mjs"
 ```
 
-- [ ] **Step 3 : Rendre exécutable et lancer**
+- [x] **Step 3 : Rendre exécutable et lancer**
 
 ```bash
 chmod +x tests/rules/run.sh
@@ -388,7 +388,7 @@ bash tests/rules/run.sh
 
 Expected : l'émulateur démarre sur `127.0.0.1:8080`, puis `ℹ tests 2`, `ℹ pass 2`, `ℹ fail 0`, code de sortie 0.
 
-- [ ] **Step 4 : Commit**
+- [x] **Step 4 : Commit**
 
 ```bash
 git add tests/rules/rules.test.mjs tests/rules/run.sh
@@ -402,7 +402,7 @@ git commit -m "Add rules test harness with public read and default deny"
 **Files:**
 - Modify: `tests/rules/rules.test.mjs` (ajout à la fin du fichier)
 
-- [ ] **Step 1 : Ajouter les tests d'écriture à la fin de `tests/rules/rules.test.mjs`**
+- [x] **Step 1 : Ajouter les tests d'écriture à la fin de `tests/rules/rules.test.mjs`**
 
 ```js
 // --- 5.2 Écriture non autorisée ---------------------------------------------
@@ -470,7 +470,7 @@ test('catalog_overrides : id suffixé -2 accepté pour un admin', async () => {
 });
 ```
 
-- [ ] **Step 2 : Lancer la suite**
+- [x] **Step 2 : Lancer la suite**
 
 ```bash
 bash tests/rules/run.sh 2>&1 | tail -15
@@ -478,7 +478,7 @@ bash tests/rules/run.sh 2>&1 | tail -15
 
 Expected : `ℹ tests 8`, `ℹ pass 8`, `ℹ fail 0`, code de sortie 0.
 
-- [ ] **Step 3 : Commit**
+- [x] **Step 3 : Commit**
 
 ```bash
 git add tests/rules/rules.test.mjs
@@ -492,7 +492,7 @@ git commit -m "Test catalog override write permissions on emulator"
 **Files:**
 - Modify: `tests/rules/rules.test.mjs` (ajout à la fin du fichier)
 
-- [ ] **Step 1 : Ajouter les tests de validation à la fin de `tests/rules/rules.test.mjs`**
+- [x] **Step 1 : Ajouter les tests de validation à la fin de `tests/rules/rules.test.mjs`**
 
 ```js
 // --- 5.4 Validation stricte ---------------------------------------------------
@@ -561,7 +561,7 @@ test('catalog_overrides : couverture data URL de 600000 caractères acceptée', 
 });
 ```
 
-- [ ] **Step 2 : Lancer la suite**
+- [x] **Step 2 : Lancer la suite**
 
 ```bash
 bash tests/rules/run.sh 2>&1 | tail -15
@@ -569,7 +569,7 @@ bash tests/rules/run.sh 2>&1 | tail -15
 
 Expected : `ℹ tests 10`, `ℹ pass 10`, `ℹ fail 0`, code de sortie 0.
 
-- [ ] **Step 3 : Commit**
+- [x] **Step 3 : Commit**
 
 ```bash
 git add tests/rules/rules.test.mjs
@@ -583,7 +583,7 @@ git commit -m "Test catalog override validation rules on emulator"
 **Files:**
 - Modify: `tests/rules/rules.test.mjs` (ajout à la fin du fichier)
 
-- [ ] **Step 1 : Ajouter les tests à la fin de `tests/rules/rules.test.mjs`**
+- [x] **Step 1 : Ajouter les tests à la fin de `tests/rules/rules.test.mjs`**
 
 ```js
 // --- 5.5 Espace personnel -----------------------------------------------------
@@ -696,7 +696,7 @@ test('settings : propriétaire autorisé, autres et anonymes refusés', async ()
 });
 ```
 
-- [ ] **Step 2 : Lancer la suite**
+- [x] **Step 2 : Lancer la suite**
 
 ```bash
 bash tests/rules/run.sh 2>&1 | tail -15
@@ -704,7 +704,7 @@ bash tests/rules/run.sh 2>&1 | tail -15
 
 Expected : `ℹ tests 16`, `ℹ pass 16`, `ℹ fail 0`, code de sortie 0.
 
-- [ ] **Step 3 : Commit**
+- [x] **Step 3 : Commit**
 
 ```bash
 git add tests/rules/rules.test.mjs
@@ -719,7 +719,7 @@ git commit -m "Test personal space, profile and settings rules"
 - Create: `tests/rules/README.md`
 - (temporaire, hors dépôt) : `/tmp/opencode/rules-permissive.rules`
 
-- [ ] **Step 1 : Créer une copie mutée des règles (hors dépôt) qui neutralise `isAdmin()`**
+- [x] **Step 1 : Créer une copie mutée des règles (hors dépôt) qui neutralise `isAdmin()`**
 
 ```bash
 cd /mnt/c/dev/14_MARVEL_archive/MARVEL_archive_app
@@ -734,7 +734,7 @@ print('règles mutées écrites')
 PY
 ```
 
-- [ ] **Step 2 : Lancer la suite avec les règles mutées (doit ÉCHOUER)**
+- [x] **Step 2 : Lancer la suite avec les règles mutées (doit ÉCHOUER)**
 
 ```bash
 FIREBASE_RULES_PATH=/tmp/opencode/rules-permissive.rules bash tests/rules/run.sh > /tmp/opencode/rules-mutation.out 2>&1
@@ -744,7 +744,7 @@ grep -E "ℹ (tests|pass|fail)" /tmp/opencode/rules-mutation.out
 
 Expected : `exit=1`, `ℹ tests 16`, `ℹ fail 2` — les tests `écriture non-admin refusée` et `claim admin: false insuffisant` échouent (leur `updated_by` = uid du requérant, donc seul `isAdmin()` les bloquait). Le test `écriture anonyme refusée` reste vert : sans `request.auth`, l'expression `request.auth.uid` de `isValidOverride` provoque une erreur d'évaluation qui refuse aussi l'écriture. C'est la preuve que les tests ne sont **pas vacueux**.
 
-- [ ] **Step 3 : Relancer avec les vraies règles (doit PASSER)**
+- [x] **Step 3 : Relancer avec les vraies règles (doit PASSER)**
 
 ```bash
 bash tests/rules/run.sh 2>&1 | tail -15
@@ -754,7 +754,7 @@ rm -f /tmp/opencode/rules-permissive.rules /tmp/opencode/rules-mutation.out
 
 Expected : `ℹ tests 16`, `ℹ pass 16`, `ℹ fail 0`, `exit=0`.
 
-- [ ] **Step 4 : Créer `tests/rules/README.md`**
+- [x] **Step 4 : Créer `tests/rules/README.md`**
 
 ```markdown
 # Tests des règles Firestore sur émulateur
@@ -855,7 +855,7 @@ Avec `isAdmin()` neutralisé (`return true;`), 2 tests de refus d'écriture doiv
 - Si `firestore.rules` évolue, mettre cette suite à jour en même temps.
 ```
 
-- [ ] **Step 5 : Commit**
+- [x] **Step 5 : Commit**
 
 ```bash
 git add tests/rules/README.md
@@ -875,7 +875,7 @@ git commit -m "Document rules emulator tests"
 
 > Ne pas encore toucher aux items 4, 6, 11, 12 de la checklist Phase 4 ni aux statuts de Phase 5 : ils dépendent des vérifications réelles de la Task 8.
 
-- [ ] **Step 1 : Mettre à jour l'entête de `firestore.rules`**
+- [x] **Step 1 : Mettre à jour l'entête de `firestore.rules`**
 
 Remplacer :
 
@@ -893,7 +893,7 @@ par :
 //   publier ce fichier dans Firestore → Règles (ou firebase deploy --only firestore:rules)
 ```
 
-- [ ] **Step 2 : Mettre à jour `docs/FIREBASE-SETUP.md` (§5 et §9)**
+- [x] **Step 2 : Mettre à jour `docs/FIREBASE-SETUP.md` (§5 et §9)**
 
 ```bash
 python3 - <<'PY'
@@ -935,7 +935,7 @@ print('FIREBASE-SETUP OK')
 PY
 ```
 
-- [ ] **Step 3 : Mettre à jour `README.md` (tests, commandes, limite)**
+- [x] **Step 3 : Mettre à jour `README.md` (tests, commandes, limite)**
 
 ```bash
 python3 - <<'PY'
@@ -964,7 +964,7 @@ print('README OK')
 PY
 ```
 
-- [ ] **Step 4 : Mettre à jour `docs/ARCHITECTURE.md` et `docs/DATA-MODEL.md`**
+- [x] **Step 4 : Mettre à jour `docs/ARCHITECTURE.md` et `docs/DATA-MODEL.md`**
 
 ```bash
 python3 - <<'PY'
@@ -986,7 +986,7 @@ p.write_text(s, encoding='utf-8'); print('DATA-MODEL OK')
 PY
 ```
 
-- [ ] **Step 5 : Vérifier et commit**
+- [x] **Step 5 : Vérifier et commit**
 
 ```bash
 git diff --stat
@@ -1007,7 +1007,7 @@ Expected : `firestore.rules` ne contient que des modifications de commentaires (
 - Modify: `docs/superpowers/specs/2026-12-20-phase5-rules-emulator-design.md` (statut)
 - Modify: `docs/superpowers/plans/2026-12-20-phase5-rules-emulator.md` (cocher ce plan)
 
-- [ ] **Step 1 : Présenter à l'utilisateur le guide des 4 vérifications réelles et attendre ses réponses**
+- [x] **Step 1 : Présenter à l'utilisateur le guide des 4 vérifications réelles et attendre ses réponses**
 
 Envoyer ce guide (message clair, en français) :
 
@@ -1028,11 +1028,11 @@ Envoyer ce guide (message clair, en français) :
 > **Vérification 4 — Écriture personnelle après règles durcies**
 > Ma collection → modifier un statut → chip « Synchronisé » ; se déconnecter/reconnecter → statut conservé.
 
-- [ ] **Step 2 : Si un point échoue, déboguer et corriger avant de cocher**
+- [x] **Step 2 : Si un point échoue, déboguer et corriger avant de cocher**
 
 Ne passer à Step 3 que lorsque l'utilisateur confirme les 4 points (ou signale explicitement un point déjà couvert). En cas de bug réel, créer une correction ciblée, la tester, puis revalider avec l'utilisateur.
 
-- [ ] **Step 3 : Clôturer la documentation après confirmation**
+- [x] **Step 3 : Clôturer la documentation après confirmation**
 
 ```bash
 python3 - <<'PY'
@@ -1088,11 +1088,11 @@ reps = [
 "12. ✅ Reconfirmer la Phase 3 : modifier un statut personnel et se déconnecter/reconnecter (les règles durcies ne doivent rien casser). *(confirmé 20/12/2026)*",
 ),
 (
-"- [ ] **Compléter les points restants de la checklist §6 bis** non rapportés (modification de base visible visiteur, suppression d'ajout partagé avec statut orphelin, rejet au retour réseau, limites de taille, reconfirmation d'écriture personnelle) et le refus d'écriture côté règles — couverts en Phase 5 (émulateur) ou à tester à l'occasion.",
+"- [x] **Compléter les points restants de la checklist §6 bis** non rapportés (modification de base visible visiteur, suppression d'ajout partagé avec statut orphelin, rejet au retour réseau, limites de taille, reconfirmation d'écriture personnelle) et le refus d'écriture côté règles — couverts en Phase 5 (émulateur) ou à tester à l'occasion.",
 "- [x] **Compléter les points restants de la checklist §6 bis** : modification de base visible visiteur, statut orphelin intact, limite > 420 Ko, écriture personnelle après règles durcies — **confirmés par l'utilisateur le 20/12/2026** ; rejet au retour réseau couvert en simulé (suite 10b) ; refus d'écriture côté règles couvert par `tests/rules/`.",
 ),
 (
-"- [ ] Tests des règles avec l'émulateur (`firebase-tools` + Java + `@firebase/rules-unit-testing`).",
+"- [x] Tests des règles avec l'émulateur (`firebase-tools` + Java + `@firebase/rules-unit-testing`).",
 "- [x] Tests des règles avec l'émulateur (`firebase-tools` + JRE portable + `@firebase/rules-unit-testing`) — `tests/rules/` 16/16, non-vacuité vérifiée par mutation ; `bash tests/rules/run.sh`.",
 ),
 ]
@@ -1163,7 +1163,7 @@ p.write_text(s, encoding='utf-8'); print('SPEC OK')
 PY
 ```
 
-- [ ] **Step 4 : Cocher les cases de ce plan et commit**
+- [x] **Step 4 : Cocher les cases de ce plan et commit**
 
 Mettre `[x]` sur toutes les cases de `docs/superpowers/plans/2026-12-20-phase5-rules-emulator.md` (Tasks 1 à 8 effectuées), puis :
 

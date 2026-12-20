@@ -1,7 +1,7 @@
 # Phase 5 — Tests des règles Firestore sur émulateur et clôture de la Phase 4
 
 **Date** : 2026-12-20
-**Statut** : design validé par l'utilisateur — spécification en attente de revue finale
+**Statut** : **implémentée et validée le 20/12/2026** — suite `tests/rules/` 16/16 contre l'émulateur Firestore local (projet factice `demo-marvel-archive`, non-vacuité vérifiée par mutation temporaire des règles), 4 vérifications réelles restantes confirmées par l'utilisateur (modification de base vue visiteur, statut orphelin intact, limite > 420 Ko, écriture personnelle après règles durcies), checklist Phase 4 §6 bis clôturée. Limites : pas d'E2E réel automatisé, pas de monitoring ; guide des couvertures fourni après validation.
 **Portée** : suite de tests automatisés des règles `firestore.rules` via l'émulateur Firestore, puis vérifications guidées des derniers points de la checklist réelle Phase 4. Aucune modification du comportement de l'application.
 
 ---
