@@ -39,15 +39,15 @@
 
 **Hors dépôt** (non versionné) :
 
-- JRE Temurin 21 portable dans `~/.local/share/java/temurin-21/` (~50 Mo, sans sudo).
+- JRE Temurin **25** portable dans `~/.local/share/java/temurin-25/` (~50 Mo, sans sudo). Constat d'exécution : le jar de l'émulateur téléchargé par `firebase-tools` 16.0.1 (`cloud-firestore-emulator-v1.23.0.jar`) est compilé en Java 25 et refuse de démarrer sous Java 21.
 - Émulateur Firestore (JAR) téléchargé au premier lancement dans `~/.cache/firebase/emulators/` (réseau requis une fois).
-- `tests/rules/node_modules/` (déjà couvert par `node_modules/` dans `.gitignore`).
+- `tests/rules/node_modules` : dépendances installées **hors de `/mnt/c`** (`~/.local/share/marvel-rules-tests/node_modules`) et liées par symlink, car le FS 9p de WSL rend le CLI inutilisable (~59 s par commande). Le `.gitignore` passe de `node_modules/` à `node_modules` (sans slash) pour ignorer le symlink.
 
 **Sécurité** : `--project demo-marvel-archive` est un identifiant factice accepté par les émulateurs Firebase ; le CLI ne peut pas se connecter au vrai projet `marvel-archive-233a3`. Aucune clé de compte de service n'est utilisée.
 
 ## 4. Outillage
 
-- **Java** : `run.sh` utilise `JAVA_HOME` s'il est défini et pointe un binaire valide ; sinon il cherche `java` dans le `PATH`, puis le JRE portable `~/.local/share/java/temurin-21/bin/java`. Message d'erreur explicite si aucun n'est trouvé.
+- **Java** : `run.sh` utilise `JAVA_HOME` s'il est défini et pointe un binaire valide ; sinon il cherche `java` dans le `PATH`, puis le JRE portable `~/.local/share/java/temurin-25/bin/java`. Il **refuse toute version < 25** avec un message explicite (l'émulateur v1.23.0 est compilé en Java 25).
 - **firebase-tools** : installé localement dans `tests/rules/` (`npm install`), jamais global, pour ne rien imposer au système.
 - **Code de sortie** : `0` si tous les tests passent, non nul sinon, y compris en cas d'échec de démarrage de l'émulateur.
 
@@ -116,8 +116,8 @@ Tous les tests chargent `firestore.rules` via l'option `rules` de `initializeTes
 
 ```text
 bash tests/rules/run.sh
-  ├─ vérifie java (JAVA_HOME / PATH / ~/.local/share/java/temurin-21)
-  ├─ vérifie tests/rules/node_modules
+  ├─ vérifie java 25+ (JAVA_HOME / PATH / ~/.local/share/java/temurin-25)
+  ├─ vérifie tests/rules/node_modules (ou ~/.local/share/marvel-rules-tests/node_modules)
   ├─ npx firebase emulators:exec --only firestore --project demo-marvel-archive \
   │      "node --test tests/rules/rules.test.mjs"
   │     ├─ démarre Firestore émulateur sur 127.0.0.1:8080
@@ -126,7 +126,7 @@ bash tests/rules/run.sh
   └─ code de sortie 0 / 1
 ```
 
-Erreurs explicites : Java introuvable (chemin attendu + commande d'installation), `node_modules` absent (`cd tests/rules && npm install`), port 8080 occupé (arrêter le processus ou changer le port dans `firebase.json`).
+Erreurs explicites : Java introuvable ou < 25 (chemin attendu + commande d'installation), dépendances absentes (procédure d'installation FS Linux + symlink), port 8080 occupé (arrêter le processus ou changer le port dans `firebase.json`).
 
 ## 7. Clôture de la checklist Phase 4 (guidage réel)
 

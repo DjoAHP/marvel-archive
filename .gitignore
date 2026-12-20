@@ -1,5 +1,6 @@
 # Dépendances / outils locaux
-node_modules/
+# Sans slash final : couvre aussi le symlink tests/rules/node_modules (FS Linux).
+node_modules
 .firebase/
 .netlify/
 .vercel/

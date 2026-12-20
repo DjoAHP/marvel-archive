@@ -61,20 +61,25 @@ nohup python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/opencode/marvel_http.lo
 - Create: `tests/rules/package.json`
 - Create (généré) : `tests/rules/package-lock.json`
 - Modify: `firebase.json`
+- Modify: `.gitignore` (règle `node_modules` sans slash final, pour ignorer le symlink de dépendances)
 
-- [ ] **Step 1 : Installer le JRE Temurin 21 portable (hors dépôt, sans sudo)**
+> **Ajustements constatés le 20/12/2026 (exécution réelle)** — deux contraintes non prévues dans la spec :
+> 1. **Java 25 est requis**, pas Java 21 : le jar téléchargé par `firebase-tools` 16.0.1 (`cloud-firestore-emulator-v1.23.0.jar`) est compilé en Java 25 (class version 69) et refuse de démarrer sous Java 21 (`UnsupportedClassVersionError`). Le JRE portable est donc `temurin-25`.
+> 2. **`/mnt/c` (WSL 9p) est inutilisable pour `node_modules`** : `firebase --version` prend ~59 s depuis le dépôt (I/O 9p sur ~30 000 petits fichiers) contre 0,7 s sur le FS Linux. Les dépendances sont installées dans `~/.local/share/marvel-rules-tests/node_modules` et `tests/rules/node_modules` est un **symlink** vers ce dossier (ignoré par git). Vérifié : import des paquets en 0,23 s depuis le dépôt, `emulators:exec` complet en 4 s.
+
+- [ ] **Step 1 : Installer le JRE Temurin 25 portable (hors dépôt, sans sudo)**
 
 ```bash
 mkdir -p ~/.local/share/java /tmp/opencode
-curl -fsSL "https://api.adoptium.net/v3/binary/latest/21/ga/linux/x64/jre/hotspot/normal/eclipse" \
-  -o /tmp/opencode/temurin21-jre.tar.gz
-tar -xzf /tmp/opencode/temurin21-jre.tar.gz -C ~/.local/share/java
-ln -sfn "$(find ~/.local/share/java -maxdepth 1 -type d -name 'jdk-21*' | head -n 1)" \
-  ~/.local/share/java/temurin-21
-~/.local/share/java/temurin-21/bin/java -version
+curl -fsSL "https://api.adoptium.net/v3/binary/latest/25/ga/linux/x64/jre/hotspot/normal/eclipse" \
+  -o /tmp/opencode/temurin25-jre.tar.gz
+tar -xzf /tmp/opencode/temurin25-jre.tar.gz -C ~/.local/share/java
+ln -sfn "$(find ~/.local/share/java -maxdepth 1 -type d -name 'jdk-25*' | head -n 1)" \
+  ~/.local/share/java/temurin-25
+~/.local/share/java/temurin-25/bin/java -version
 ```
 
-Expected : `openjdk version "21.0.x"` (Temurin), code de sortie 0.
+Expected : `openjdk version "25.0.x"` (Temurin), code de sortie 0.
 
 - [ ] **Step 2 : Créer `tests/rules/package.json`**
 
@@ -96,16 +101,29 @@ Expected : `openjdk version "21.0.x"` (Temurin), code de sortie 0.
 }
 ```
 
-- [ ] **Step 3 : Installer les dépendances locales et vérifier l'API**
+- [ ] **Step 3 : Installer les dépendances sur le FS Linux et les lier au dépôt**
 
 ```bash
+# Installation hors /mnt/c (sinon : dizaines de secondes par commande)
+mkdir -p ~/.local/share/marvel-rules-tests
+cp /mnt/c/dev/14_MARVEL_archive/MARVEL_archive_app/tests/rules/package.json \
+   /mnt/c/dev/14_MARVEL_archive/MARVEL_archive_app/tests/rules/package-lock.json \
+   ~/.local/share/marvel-rules-tests/
+cd ~/.local/share/marvel-rules-tests
+npm ci --no-audit --no-fund
+
+# Symlink ignoré par git (tests/rules/node_modules)
 cd /mnt/c/dev/14_MARVEL_archive/MARVEL_archive_app/tests/rules
-npm install
+rm -rf node_modules
+ln -s "$HOME/.local/share/marvel-rules-tests/node_modules" node_modules
+
+# Vérifications
+time ./node_modules/.bin/firebase --version
 node -e "import('@firebase/rules-unit-testing').then(m => console.log(['initializeTestEnvironment','assertSucceeds','assertFails'].map(k => k + ':' + typeof m[k]).join(' ')))"
 ```
 
-Expected : `initializeTestEnvironment:function assertSucceeds:function assertFails:function`, puis
-`node_modules/.bin/firebase --version` affiche `16.x.x`.
+Expected : `16.0.1` en moins de 2 s (si > 10 s, le symlink n'est pas en place), puis
+`initializeTestEnvironment:function assertSucceeds:function assertFails:function`.
 
 - [ ] **Step 4 : Télécharger l'émulateur Firestore (une fois, mis en cache hors dépôt)**
 
@@ -117,9 +135,9 @@ ls ~/.cache/firebase/emulators/ | grep -i firestore
 
 Expected : un fichier `firestore_emulator-*.jar` présent dans `~/.cache/firebase/emulators/`.
 
-- [ ] **Step 5 : Ajouter la section `emulators` à `firebase.json`**
+- [ ] **Step 5 : Ajouter la section `emulators` à `firebase.json` et la règle `.gitignore`**
 
-Remplacer le début du fichier :
+Dans `firebase.json`, remplacer le début du fichier :
 
 ```json
 {
@@ -138,6 +156,8 @@ Remplacer le début du fichier :
 
 (Le reste du fichier `hosting` reste strictement identique.)
 
+Dans `.gitignore`, remplacer `node_modules/` par `node_modules` (sans slash final) : un slash final ne matche que les **dossiers**, donc le symlink `tests/rules/node_modules` apparaîtrait comme non suivi.
+
 - [ ] **Step 6 : Vérifier `firebase.json` et l'état git**
 
 ```bash
@@ -146,12 +166,12 @@ node -e "JSON.parse(require('fs').readFileSync('firebase.json','utf8')); console
 git status --short
 ```
 
-Expected : `firebase.json OK` ; `git status --short` montre uniquement `M firebase.json`, `?? tests/rules/package.json`, `?? tests/rules/package-lock.json` (jamais `node_modules/`).
+Expected : `firebase.json OK` ; `git status --short` montre uniquement `M .gitignore`, `M firebase.json`, `?? tests/rules/package.json`, `?? tests/rules/package-lock.json` (jamais `node_modules`).
 
 - [ ] **Step 7 : Commit**
 
 ```bash
-git add firebase.json tests/rules/package.json tests/rules/package-lock.json
+git add .gitignore firebase.json tests/rules/package.json tests/rules/package-lock.json
 git commit -m "Add local rules emulator test tooling config"
 ```
 
@@ -303,38 +323,56 @@ test('refus par défaut : chemin inconnu refusé pour tous, y compris admin', as
 
 ```bash
 #!/usr/bin/env bash
-# MARVEL ARCHIVE — Lance les tests des règles Firestore sur l'émulateur local.
+# MARVEL ARCHIVE — Tests des règles Firestore sur l'émulateur local.
+# Projet FACTICE demo-marvel-archive : ne touche jamais le vrai projet Firebase.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
-JRE_DEFAULT="$HOME/.local/share/java/temurin-21"
+JRE_DEFAULT="$HOME/.local/share/java/temurin-25"
+NODE_MODULES_FALLBACK="$HOME/.local/share/marvel-rules-tests/node_modules"
+MIN_JAVA_MAJOR=25
 
-# 1. Java : JAVA_HOME, puis PATH, puis JRE portable.
-if [ -n "${JAVA_HOME:-}" ] && [ -x "$JAVA_HOME/bin/java" ]; then
-  :
-elif command -v java >/dev/null 2>&1; then
-  :
-elif [ -x "$JRE_DEFAULT/bin/java" ]; then
-  export JAVA_HOME="$JRE_DEFAULT"
-  export PATH="$JRE_DEFAULT/bin:$PATH"
-else
+java_major() {
+  "$1" -version 2>&1 | sed -n 's/.*version "\([0-9][0-9]*\).*/\1/p' | head -n 1
+}
+
+# 1. Java : JAVA_HOME, puis PATH, puis JRE portable. L'émulateur Firestore
+#    v1.23.0 est compilé en Java 25 : une version inférieure échoue au démarrage.
+JAVA_BIN=""
+for candidate in "${JAVA_HOME:+$JAVA_HOME/bin/java}" "$(command -v java || true)" "$JRE_DEFAULT/bin/java"; do
+  if [ -n "$candidate" ] && [ -x "$candidate" ]; then JAVA_BIN="$candidate"; break; fi
+done
+if [ -z "$JAVA_BIN" ]; then
   echo "ERREUR : Java introuvable." >&2
   echo "Installez le JRE portable : voir tests/rules/README.md (§ Prérequis)." >&2
   exit 1
 fi
+JAVA_MAJOR="$(java_major "$JAVA_BIN")"
+if [ -z "$JAVA_MAJOR" ] || [ "$JAVA_MAJOR" -lt "$MIN_JAVA_MAJOR" ]; then
+  echo "ERREUR : Java $MIN_JAVA_MAJOR+ requis (trouvé : ${JAVA_MAJOR:-inconnu} — $JAVA_BIN)." >&2
+  echo "L'émulateur Firestore v1.23.0 est compilé en Java 25." >&2
+  echo "Voir tests/rules/README.md (§ Prérequis)." >&2
+  exit 1
+fi
+export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$JAVA_BIN")")")"
+export PATH="$JAVA_HOME/bin:$PATH"
 
-# 2. Dépendances locales de test.
-if [ ! -x "$SCRIPT_DIR/node_modules/.bin/firebase" ]; then
-  echo "ERREUR : dépendances absentes dans tests/rules/node_modules." >&2
-  echo "Lancez : cd tests/rules && npm install" >&2
+# 2. Dépendances : tests/rules/node_modules (ou symlink), sinon copie FS Linux.
+FIREBASE_BIN=""
+for candidate in "$SCRIPT_DIR/node_modules/.bin/firebase" "$NODE_MODULES_FALLBACK/.bin/firebase"; do
+  if [ -x "$candidate" ]; then FIREBASE_BIN="$candidate"; break; fi
+done
+if [ -z "$FIREBASE_BIN" ]; then
+  echo "ERREUR : dépendances de test absentes." >&2
+  echo "Voir tests/rules/README.md (§ Prérequis) : installation sur le FS Linux + symlink." >&2
   exit 1
 fi
 
 cd "$ROOT_DIR"
 
 # 3. Émulateur Firestore (projet factice demo- : jamais le vrai projet).
-"$SCRIPT_DIR/node_modules/.bin/firebase" emulators:exec \
+"$FIREBASE_BIN" emulators:exec \
   --only firestore \
   --project demo-marvel-archive \
   "node --test tests/rules/rules.test.mjs"
@@ -719,22 +757,35 @@ projet Firebase et n'utilise aucune clé.
 ## Prérequis (hors dépôt, une fois)
 
 - **Node.js 18+** et `npm`.
-- **Java 21** (requis par l'émulateur Firestore). Option sans sudo : JRE Temurin
-  portable dans `~/.local/share/java/temurin-21/` :
+- **Java 25** (requis par l'émulateur Firestore v1.23.0, compilé en Java 25 ;
+  Java 21 échoue avec `UnsupportedClassVersionError`). Option sans sudo : JRE
+  Temurin portable dans `~/.local/share/java/temurin-25/` :
 
   ```bash
   mkdir -p ~/.local/share/java
-  curl -fsSL "https://api.adoptium.net/v3/binary/latest/21/ga/linux/x64/jre/hotspot/normal/eclipse" \
-    -o /tmp/temurin21-jre.tar.gz
-  tar -xzf /tmp/temurin21-jre.tar.gz -C ~/.local/share/java
-  ln -sfn "$(find ~/.local/share/java -maxdepth 1 -type d -name 'jdk-21*' | head -n 1)" \
-    ~/.local/share/java/temurin-21
+  curl -fsSL "https://api.adoptium.net/v3/binary/latest/25/ga/linux/x64/jre/hotspot/normal/eclipse" \
+    -o /tmp/temurin25-jre.tar.gz
+  tar -xzf /tmp/temurin25-jre.tar.gz -C ~/.local/share/java
+  ln -sfn "$(find ~/.local/share/java -maxdepth 1 -type d -name 'jdk-25*' | head -n 1)" \
+    ~/.local/share/java/temurin-25
   ```
 
-  `run.sh` utilise `JAVA_HOME`, puis `java` du `PATH`, puis ce JRE portable.
-- **Dépendances locales** : `cd tests/rules && npm install`
-  (installe `firebase-tools`, `firebase` et `@firebase/rules-unit-testing` dans
-  `tests/rules/node_modules/`, ignoré par git).
+  `run.sh` utilise `JAVA_HOME`, puis `java` du `PATH`, puis ce JRE portable, et
+  refuse toute version < 25.
+- **Dépendances locales** : installer **hors de `/mnt/c`** puis lier par symlink.
+  Sur WSL, `node_modules` sur `/mnt/c` (9p) rend le CLI Firebase inutilisable
+  (~59 s par commande contre 0,7 s sur le FS Linux) :
+
+  ```bash
+  mkdir -p ~/.local/share/marvel-rules-tests
+  cp tests/rules/package.json tests/rules/package-lock.json ~/.local/share/marvel-rules-tests/
+  ( cd ~/.local/share/marvel-rules-tests && npm ci --no-audit --no-fund )
+  rm -rf tests/rules/node_modules
+  ln -s "$HOME/.local/share/marvel-rules-tests/node_modules" tests/rules/node_modules
+  ```
+
+  `tests/rules/node_modules` est un symlink ignoré par git ; `run.sh` accepte
+  aussi directement `~/.local/share/marvel-rules-tests/node_modules`.
 - **Émulateur Firestore** (téléchargé une fois dans `~/.cache/firebase/emulators/`) :
   `cd tests/rules && ./node_modules/.bin/firebase setup:emulators:firestore`
 
