@@ -1,5 +1,9 @@
 # MARVEL ARCHIVE
 
+<p align="center">
+  <img src="docs/demo.gif" alt="Démo de MARVEL ARCHIVE" width="800">
+</p>
+
 > Bibliothèque numérique personnelle pour explorer, suivre et organiser vos lectures Marvel.
 
 **Phase 4 livrée : administration partagée du catalogue via Cloud Firestore** (collection `catalog_overrides`, réservée aux comptes avec custom claim `admin`), sur les fondations de la **Phase 3 validée en réel** : Firebase Authentication (Google) + synchronisation de la progression personnelle, migration/fusion invité → compte, mode hors-ligne et états de synchronisation honnêtes. La configuration Web réelle est renseignée dans `firebase.config.js` avec `enabled: true` ; passer `enabled` à `false` restaure le mode démonstration locale.

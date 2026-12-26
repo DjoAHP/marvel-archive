@@ -1,0 +1,20 @@
+{
+  "titre": "MARVEL ARCHIVE",
+  "slogan": "Votre bibliothèque Marvel, chapitre par chapitre",
+  "logo": "assets/images/brand/marvel-logo.png",
+  "url": "http://localhost:4173",
+  "intro": "neon",
+  "fond": "#090b10",
+  "texte": "#f1f4f9",
+  "accent": "#e63946",
+  "police": "Inter",
+  "policeFichier": "assets/fonts/inter-variable-latin.woff2",
+  "fps": 10,
+  "ecrans": [
+    { "nom": "01-accueil", "legende": "Tableau de bord", "chemin": "#/", "attendre": ".stats-strip", "effet": "parallaxe", "transition": "cube" },
+    { "nom": "02-parcours", "legende": "Mon parcours", "chemin": "#/parcours", "attendre": ".era", "effet": "orbite", "transition": "carrousel" },
+    { "nom": "03-bibliotheque", "legende": "Bibliothèque", "chemin": "#/bibliotheque", "attendre": ".library-feature", "effet": "plongee", "transition": "profondeur" },
+    { "nom": "04-collection", "legende": "Ma collection", "chemin": "#/collection", "attendre": ".collection-toolbar", "effet": "parallaxe", "transition": "cube" },
+    { "nom": "05-fiche", "legende": "Fiche album", "chemin": "#/comic/hickman-secret-wars", "attendre": ".detail-title", "effet": "orbite", "transition": "carrousel" }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "fond": "rgb(9, 11, 16)",
+  "texte": "rgb(241, 244, 249)",
+  "police": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+  "accentsProbables": [
+    "rgb(255, 141, 133)",
+    "rgb(111, 224, 174)",
+    "rgb(240, 180, 76)",
+    "rgb(255, 89, 100)"
+  ]
+}
